@@ -1,0 +1,98 @@
+# WorldRouter
+
+A travel site built around a 3D globe. Visitors spin it, click a city, country or continent, and get:
+
+- **Things to do**: live, bookable activities from GetYourGuide's official widget, plus links to GetYourGuide and Viator searches.
+- **Stays**: a Booking.com hotel search with dates, guests and rooms filled in.
+- **Flights**: an Aviasales flight search (through Travelpayouts), with the route drawn on the globe.
+
+Every outbound link and widget carries your affiliate ID, so bookings are credited to you.
+
+Each destination also has its own full page, e.g. `/things-to-do/rome/`, `/things-to-do/japan/` or `/things-to-do/europe/`, plus a directory at `/destinations/`. These pages are plain HTML generated at build time, so search engines can read and index them. Each page has the top sights, the GetYourGuide widget with category filters ("Food & drink", "Day trips"…), an optional Viator widget, hotel and flight search, and links to nearby places. The globe panel links to them with **Full guide**.
+
+Pressing **Enter** in the search box on something that isn't a destination (e.g. "food tour rome") sends the visitor to GetYourGuide's search with your partner ID. The orange search button always does that.
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## 1. Add your affiliate IDs
+
+Open [`src/config.ts`](src/config.ts) and fill in:
+
+| Setting | Where to find it |
+|---|---|
+| `getYourGuide.partnerId` | GetYourGuide Partner Portal → account details |
+| `viator.pid` | Viator Partner Program dashboard (looks like `P00123456`) |
+| `booking.aid` | Booking.com Affiliate Partner Centre (your `aid` number) |
+| `travelpayouts.marker` | Travelpayouts → profile → Partner ID |
+| `travelpayouts.trs` *(optional)* | The project ID of this site in Travelpayouts |
+| `siteUrl` | Your live address, e.g. `https://worldrouter.com`. Adds the sitemap, `robots.txt` sitemap line, canonical links and breadcrumb data that search engines use. |
+
+While any ID is empty, `npm run dev` shows a yellow reminder. The links still work, but they earn nothing.
+
+**Booking.com through Travelpayouts:** if you joined Booking.com via Travelpayouts rather than directly, leave `booking.aid` empty and put the Booking.com program ID from your Travelpayouts dashboard in `booking.travelpayoutsProgramId`. Hotel links will then go through Travelpayouts with your marker.
+
+**Viator widget (optional):** in the Viator partner dashboard, go to Tools → Create Widget and make a *dynamic* product widget. From its embed code, copy `data-vi-partner-id` into `viator.widgetPartnerId` and `data-vi-widget-ref` into `viator.widgetRef`. Destination pages then show a "More tours from Viator" block under GetYourGuide's. One widget serves every page; the page sets the search term. See Viator's [dynamic widgets guide](https://partnerresources.viator.com/blog/features-tools/widget/dynamic-widgets/).
+
+After you deploy, click one link per partner and check that the click shows up in that partner's dashboard.
+
+## 2. Customise
+
+- **Featured cities (451 today):** add a row to [`src/data/cities.ts`](src/data/cities.ts): id, name, country code, latitude, longitude, IATA code, and tier (1 is always visible, 3 appears only when zoomed in). Then add its one-line description and top sights to [`src/data/guides.ts`](src/data/guides.ts) under the same id. The next build creates its page, and its country's page if that country had none. Any other city in the world is still reachable through search.
+- **Widget language and size:** `getYourGuide.locale`, `getYourGuide.widgetItems` (globe panel) and `getYourGuide.pageWidgetItems` (destination pages) in `config.ts`.
+- **Interest shortcuts and page filters** ("Food & drink", "Day trips"…): `INTERESTS` in [`src/ui/tabs/activities.ts`](src/ui/tabs/activities.ts).
+- **Destination page layout and text:** [`src/pages/render.ts`](src/pages/render.ts) (HTML) and [`src/destination.css`](src/destination.css) (styles). Continent descriptions are in `guides.ts`.
+- **Colours:** the CSS variables at the top of [`src/styles.css`](src/styles.css), and the continent tints in [`src/data/continents.ts`](src/data/continents.ts).
+- **Site name and texts:** `siteName` in `config.ts`, and the title and description in [`index.html`](index.html).
+
+## 3. Deploy
+
+```bash
+npm run build      # outputs a static site in dist/
+```
+
+`dist/` is plain static files with relative paths, so any static host works. It holds the globe page, a folder per destination page (`things-to-do/rome/index.html`…), `robots.txt`, and `sitemap.xml` once `siteUrl` is set:
+
+- **Netlify / Vercel / Cloudflare Pages:** build command `npm run build`, output directory `dist`.
+- **GitHub Pages:** publish the `dist/` folder (a sub-path like `/worldRouter/` works as-is).
+
+Every place has its own shareable link on the globe, e.g. `/#/city/paris`, `/#/country/JP` or `/#/continent/europe`, and featured places also have their page under `/things-to-do/`.
+
+After the first deploy with `siteUrl` set, submit `https://your-site/sitemap.xml` in Google Search Console so the destination pages get indexed sooner.
+
+## How it works
+
+| Piece | File |
+|---|---|
+| Affiliate link builders (one function per partner) | [`src/lib/affiliates.ts`](src/lib/affiliates.ts) |
+| Globe: countries, city markers, hover, selection, route arc | [`src/ui/globe.ts`](src/ui/globe.ts) |
+| Side panel and its three tabs | [`src/ui/panel.ts`](src/ui/panel.ts), [`src/ui/tabs/`](src/ui/tabs/) |
+| Search box | [`src/ui/search.ts`](src/ui/search.ts) |
+| Places, routes and local search | [`src/lib/places.ts`](src/lib/places.ts) |
+| Trip dates and travellers, kept across places and visits | [`src/lib/trip.ts`](src/lib/trip.ts) |
+| Destination pages: which exist, and their URLs | [`src/lib/pages.ts`](src/lib/pages.ts) |
+| Destination pages: HTML, sitemap, robots.txt | [`src/pages/render.ts`](src/pages/render.ts) |
+| Destination pages: widgets, filters and forms in the browser | [`src/destination.ts`](src/destination.ts) |
+| Page generation (on request in dev, to files in the build) | [`vite.config.ts`](vite.config.ts) |
+
+The 3D engine ([globe.gl](https://globe.gl) / three.js) loads in its own chunk, so search and menus work before the globe appears.
+
+### Services the page calls from the visitor's browser
+
+- **GetYourGuide widget** (`widget.getyourguide.com`) shows activities. Ad blockers sometimes hide it; the panel and pages then fall back to a plain GetYourGuide link.
+- **Viator widget** (`viator.com`), only when you set it up, on destination pages.
+- **Travelpayouts place autocomplete** (`autocomplete.travelpayouts.com`, no key needed) finds any city or airport in the world for search and the flights form. Visitors' search terms are sent there.
+- **flagcdn.com** serves country flags.
+
+### Data
+
+- Country shapes: [Natural Earth](https://www.naturalearthdata.com/) 1:110m (public domain), slimmed by `npm run data:countries`.
+- Satellite texture: NASA Blue Marble (public domain), loaded only when a visitor turns on satellite view.
+
+## Disclosure
+
+The panel, the globe page footer and every destination page footer say that the site may earn a commission. Keep that text (or your own version of it): affiliate programs and consumer-protection rules such as the FTC's require it.

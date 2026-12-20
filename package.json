@@ -1,0 +1,23 @@
+{
+  "name": "worldrouter",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Spin the globe, pick a place, and book activities, hotels and flights through affiliate partners.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "data:countries": "node scripts/build-countries.mjs"
+  },
+  "dependencies": {
+    "globe.gl": "^2.46.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

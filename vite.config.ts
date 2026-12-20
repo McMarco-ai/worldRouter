@@ -1,0 +1,108 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, runnerImport, type Plugin } from 'vite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const RENDERER = '/src/pages/render.ts';
+type Renderer = typeof import('./src/pages/render.ts');
+
+/** /things-to-do/<slug>/ and /destinations/ (with or without the trailing slash). */
+const PAGE_URL = /^\/((?:things-to-do\/[a-z0-9-]+)|destinations)\/?$/;
+
+/**
+ * Destination pages. In `npm run dev` they are rendered on request; in
+ * `npm run build` every page is written to dist/ as a static HTML file,
+ * with sitemap.xml and robots.txt.
+ */
+function destinationPages(): Plugin[] {
+  const dev: Plugin = {
+    name: 'worldrouter:pages-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        try {
+          const url = new URL(req.url ?? '/', 'http://localhost');
+          const load = () => server.ssrLoadModule(RENDERER) as Promise<Renderer>;
+
+          if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
+            const mod = await load();
+            const text = url.pathname === '/robots.txt' ? mod.robotsTxt() : mod.sitemapXml();
+            if (text === undefined) return next();
+            res.setHeader('Content-Type', url.pathname.endsWith('.xml') ? 'application/xml' : 'text/plain');
+            return res.end(text);
+          }
+
+          const match = PAGE_URL.exec(url.pathname);
+          if (!match) return next();
+          if (!url.pathname.endsWith('/')) {
+            res.statusCode = 301;
+            res.setHeader('Location', `${url.pathname}/${url.search}`);
+            return res.end();
+          }
+          const mod = await load();
+          const page = mod.renderPath(`${match[1]}/`);
+          if (!page) return next();
+          const template = readFileSync(resolve(server.config.root, 'destination.html'), 'utf-8');
+          const html = await server.transformIndexHtml(url.pathname, mod.fillTemplate(template, page));
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.end(html);
+        } catch (err) {
+          next(err);
+        }
+      });
+    },
+  };
+
+  const build: Plugin = {
+    name: 'worldrouter:pages-build',
+    apply: 'build',
+    async writeBundle(options) {
+      const outDir = options.dir ?? resolve(here, 'dist');
+      const templatePath = resolve(outDir, 'destination.html');
+      if (!existsSync(templatePath)) return;
+      // Loaded through Vite (not imported at the top) so the app code stays out of the config bundle.
+      const { module: r } = await runnerImport<Renderer>(RENDERER, { root: here, configFile: false, logLevel: 'error' });
+      const { allPaths, fillTemplate, renderPath, robotsTxt, sitemapXml } = r;
+      const template = readFileSync(templatePath, 'utf-8');
+      if (!template.includes('<!--wr:body-->')) throw new Error('destination.html lost its <!--wr:body--> marker during the build');
+
+      const paths = allPaths();
+      for (const path of paths) {
+        const page = renderPath(path);
+        if (!page) throw new Error(`No page for ${path}`);
+        // Built asset URLs are relative to the site root ("./assets/…"); point them up from the page's folder.
+        const up = '../'.repeat(path.split('/').filter(Boolean).length);
+        const html = fillTemplate(template.replace(/(\s(?:src|href))="\.\//g, `$1="${up}`), page);
+        const file = resolve(outDir, path, 'index.html');
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, html);
+      }
+      rmSync(templatePath);
+
+      writeFileSync(resolve(outDir, 'robots.txt'), robotsTxt());
+      const sitemap = sitemapXml();
+      if (sitemap) writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap);
+      this.info(`wrote ${paths.length} destination pages${sitemap ? ' and sitemap.xml' : ' (set siteUrl in src/config.ts to get a sitemap)'}`);
+    },
+  };
+
+  return [dev, build];
+}
+
+export default defineConfig({
+  // Relative asset paths, so the built site works on any host or sub-folder
+  // (Netlify, Vercel, Cloudflare Pages, GitHub Pages, plain web hosting).
+  base: './',
+  plugins: [destinationPages()],
+  build: {
+    // The globe chunk (three.js + globe.gl, ~580 kB gzipped) is loaded lazily after first paint.
+    chunkSizeWarningLimit: 2200,
+    rolldownOptions: {
+      input: {
+        main: resolve(here, 'index.html'),
+        destination: resolve(here, 'destination.html'),
+      },
+    },
+  },
+});

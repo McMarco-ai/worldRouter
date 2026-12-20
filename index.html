@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>WorldRouter · Spin the globe, plan your next trip</title>
+    <meta name="description" content="Spin the globe, pick a city, country or continent, and find tours, activities, hotels and flights in one place." />
+    <meta name="theme-color" content="#050816" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="WorldRouter · Spin the globe, plan your next trip" />
+    <meta property="og:description" content="Tours, activities, hotels and flights for anywhere on Earth: just spin the globe and click." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://flagcdn.com" />
+    <link rel="preconnect" href="https://autocomplete.travelpayouts.com" crossorigin />
+  </head>
+  <body>
+    <div id="globe" class="globe" data-zoom="far" data-mode="country" data-style="minimal" role="img" aria-label="Interactive 3D globe. Use the search box or the continent buttons to choose a destination."></div>
+
+    <header class="topbar">
+      <a class="brand" href="#/" aria-label="WorldRouter home">
+        <svg class="brand-mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffb08a" />
+              <stop offset="1" stop-color="#ff6a3d" />
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="13" fill="none" stroke="url(#bm)" stroke-width="2.4" />
+          <ellipse cx="16" cy="16" rx="5.5" ry="13" fill="none" stroke="url(#bm)" stroke-width="2" opacity=".75" />
+          <path d="M3.5 12.5h25M3.5 19.5h25" stroke="url(#bm)" stroke-width="1.6" opacity=".55" />
+          <circle cx="22.5" cy="9.5" r="3" fill="#fff" />
+        </svg>
+        <span class="brand-name">World<b>Router</b></span>
+      </a>
+      <div id="search-root" class="search-root"></div>
+    </header>
+
+    <nav id="continents" class="continents" aria-label="Continents"></nav>
+
+    <div class="globe-tools" role="toolbar" aria-label="Globe controls">
+      <div class="segmented small" role="radiogroup" aria-label="What clicking the globe selects">
+        <button type="button" class="seg-btn" role="radio" aria-checked="true" data-mode-btn="country">Countries</button>
+        <button type="button" class="seg-btn" role="radio" aria-checked="false" data-mode-btn="continent">Continents</button>
+      </div>
+      <div class="tool-group">
+        <button type="button" id="zoom-in" class="tool-btn" aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" id="zoom-out" class="tool-btn" aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" id="rotate-btn" class="tool-btn" aria-label="Stop spinning"></button>
+        <button type="button" id="style-btn" class="tool-btn" aria-pressed="false" aria-label="Satellite view" title="Switch to satellite view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></svg>
+        </button>
+        <button type="button" id="home-btn" class="tool-btn" aria-label="Reset view" title="Reset view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <p id="hint" class="hint-bubble">Drag to spin · Scroll to zoom · Click any country or city</p>
+
+    <section class="popular" aria-label="Popular destinations">
+      <span class="popular-label">Popular</span>
+      <div id="popular-list" class="popular-list"></div>
+    </section>
+
+    <aside id="panel" class="panel" inert aria-label="Destination details"></aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <footer class="site-foot">
+      <a href="destinations/">Browse all destinations</a><br />
+      We may earn a commission when you book through our partners, at no extra cost to you.
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
