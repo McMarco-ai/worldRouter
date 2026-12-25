@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
 
+
 const here = dirname(fileURLToPath(import.meta.url));
 const RENDERER = '/src/pages/render.ts';
 type Renderer = typeof import('./src/pages/render.ts');
