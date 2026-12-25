@@ -24,30 +24,13 @@ export const config = {
 
   getYourGuide: {
     /** Partner portal → Account details. Example: 'ABCD1234'. */
-    partnerId: '12345',
+    partnerId: 'XNELZNN',
     /** Language of the embedded activity widget, e.g. 'en-US', 'es-ES', 'de-DE'. */
     locale: 'en-US',
     /** How many activities the widget shows in the globe's side panel. */
     widgetItems: 4,
     /** How many activities the widget shows on full destination pages. */
     pageWidgetItems: 9,
-  },
-
-  viator: {
-    /** Viator Partner Program → your PID, e.g. 'P00123456'. */
-    pid: '',
-    /** Viator's affiliate tracking code. Keep 42383 unless Viator tells you otherwise. */
-    mcid: '42383',
-    /**
-     * Optional: Viator product widget on destination pages. In the Viator
-     * partner dashboard go to Tools → Create Widget, make one widget, and copy
-     * two values from the code it gives you:
-     *   data-vi-partner-id → widgetPartnerId
-     *   data-vi-widget-ref → widgetRef   (looks like 'W-xxxxxxxx-xxxx-…')
-     * The same widget is reused for every destination with its own search term.
-     */
-    widgetPartnerId: '',
-    widgetRef: '',
   },
 
   booking: {
@@ -65,7 +48,7 @@ export const config = {
 
   travelpayouts: {
     /** Travelpayouts → Profile → Partner ID (formerly "marker"), e.g. '123456'. */
-    marker: '',
+    marker: '817966',
     /** Optional: the project/traffic-source ID ("trs") from Travelpayouts. */
     trs: '',
     /** Aviasales program ID inside Travelpayouts (4114 is Aviasales). */

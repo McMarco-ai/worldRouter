@@ -1,4 +1,4 @@
-import { gygSearchUrl, viatorSearchUrl } from '../lib/affiliates';
+import { gygSearchUrl } from '../lib/affiliates';
 import { autocompletePlaces, debounce, type RemotePlace } from '../lib/autocomplete';
 import { clear, h, svgIcon } from '../lib/dom';
 import { flagUrl, normalize, remoteCityPlace, searchLocal, type LocalResult, type Place } from '../lib/places';
@@ -137,9 +137,6 @@ export function createSearch(root: HTMLElement, opts: { onPlace(place: Place): v
     list.append(h('div', { class: 'group-label' }, 'Search partners'));
     add(h('div', null, resultRow(svgIcon('ticket', 16), `“${term}”`, 'Activities on GetYourGuide', '↗')), () =>
       openPartner(gygSearchUrl(term)),
-    );
-    add(h('div', null, resultRow(svgIcon('ticket', 16), `“${term}”`, 'Tours on Viator', '↗')), () =>
-      openPartner(viatorSearchUrl(term)),
     );
 
     list.hidden = false;

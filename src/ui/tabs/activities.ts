@@ -1,5 +1,5 @@
 import { config } from '../../config';
-import { gygSearchUrl, gygWidgetMarkup, viatorSearchUrl } from '../../lib/affiliates';
+import { gygSearchUrl, gygWidgetMarkup } from '../../lib/affiliates';
 import { h, partnerLink, svgIcon } from '../../lib/dom';
 import { cityPlace, countryPlace, type Place } from '../../lib/places';
 import { partnerWidget } from '../widgets';
@@ -83,12 +83,6 @@ export function activitiesTab(place: Place, ctx: TabContext): TabView {
           { class: 'btn btn-primary' },
           svgIcon('ticket'),
           h('span', null, 'All activities on GetYourGuide'),
-          svgIcon('external', 15),
-        ),
-        partnerLink(
-          viatorSearchUrl(place.name),
-          { class: 'btn btn-ghost' },
-          h('span', null, 'Compare on Viator'),
           svgIcon('external', 15),
         ),
       ),

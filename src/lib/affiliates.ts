@@ -53,19 +53,6 @@ export function gygWidgetMarkup(query: string, items: number): string {
   data-gyg-partner-id="${esc(g.partnerId)}"></script>`;
 }
 
-export function hasViatorWidget(): boolean {
-  return Boolean(config.viator.widgetRef && (config.viator.widgetPartnerId || config.viator.pid));
-}
-
-/** Viator's dynamic product widget: one widget from your dashboard, any search term. */
-export function viatorWidgetMarkup(query: string): string {
-  const v = config.viator;
-  return `<div data-vi-partner-id="${esc(v.widgetPartnerId || v.pid)}"
-  data-vi-widget-ref="${esc(v.widgetRef)}"
-  data-vi-search-term="${esc(query)}"></div>
-<script async src="https://www.viator.com/orion/partner/widget.js"></script>`;
-}
-
 /**
  * Wraps a partner widget in its own small HTML document. It is loaded into an
  * iframe (srcdoc) so the partner's script runs fresh whenever the search
@@ -89,18 +76,6 @@ ${markup}
   })();
 </script>
 </body></html>`;
-}
-
-/* ── Viator ───────────────────────────────────────────────────────────────── */
-
-export function viatorSearchUrl(query: string): string {
-  return withParams('https://www.viator.com/searchResults/all', {
-    text: query,
-    pid: config.viator.pid,
-    mcid: config.viator.mcid,
-    medium: 'link',
-    campaign: config.campaign,
-  });
 }
 
 /* ── Booking.com ──────────────────────────────────────────────────────────── */
@@ -180,7 +155,6 @@ export function slugify(s: string): string {
 export function missingAffiliateIds(): string[] {
   const missing: string[] = [];
   if (!config.getYourGuide.partnerId) missing.push('GetYourGuide partnerId');
-  if (!config.viator.pid) missing.push('Viator pid');
   if (!config.booking.aid && !config.booking.travelpayoutsProgramId) missing.push('Booking.com aid');
   if (!tp.marker) missing.push('Travelpayouts marker');
   return missing;

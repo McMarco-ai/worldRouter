@@ -6,7 +6,7 @@
 import './styles.css';
 import './destination.css';
 import { config } from './config';
-import { gygSearchUrl, gygWidgetMarkup, hasViatorWidget, viatorSearchUrl, viatorWidgetMarkup } from './lib/affiliates';
+import { gygSearchUrl, gygWidgetMarkup } from './lib/affiliates';
 import { h } from './lib/dom';
 import { placeHref } from './lib/pages';
 import { placeFromRoute, type Place } from './lib/places';
@@ -32,7 +32,6 @@ if (searchRoot) createSearch(searchRoot, { onPlace: go });
 
 if (place) {
   mountExperiences(place);
-  mountViator(place);
   mountPlan(place);
 }
 
@@ -90,21 +89,6 @@ function mountExperiences(p: Place) {
   }
 
   show('All', p.query);
-}
-
-/* ── Optional Viator widget ───────────────────────────────────────────────── */
-
-function mountViator(p: Place) {
-  const mount = document.querySelector<HTMLElement>('[data-mount="viator"]');
-  if (!mount || !hasViatorWidget()) return;
-  mount.replaceChildren(
-    partnerWidget({
-      markup: viatorWidgetMarkup(p.name),
-      title: `Tours in ${p.name}, from Viator`,
-      fallbackHref: viatorSearchUrl(p.name),
-      fallbackLabel: `See tours in ${p.name} on Viator`,
-    }),
-  );
 }
 
 /* ── Hotels & flights card ────────────────────────────────────────────────── */

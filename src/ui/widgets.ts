@@ -16,7 +16,7 @@ window.addEventListener('message', (e) => {
 });
 
 /**
- * A partner widget (GetYourGuide or Viator) with a loading skeleton and a
+ * A partner widget (GetYourGuide) with a loading skeleton and a
  * plain link as fallback when it cannot load (often an ad blocker).
  */
 export function partnerWidget(opts: {

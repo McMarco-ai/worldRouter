@@ -2,13 +2,13 @@
 
 A travel site built around a 3D globe. Visitors spin it, click a city, country or continent, and get:
 
-- **Things to do**: live, bookable activities from GetYourGuide's official widget, plus links to GetYourGuide and Viator searches.
+- **Things to do**: live, bookable activities from GetYourGuide's official widget, plus a link to the full GetYourGuide search.
 - **Stays**: a Booking.com hotel search with dates, guests and rooms filled in.
 - **Flights**: an Aviasales flight search (through Travelpayouts), with the route drawn on the globe.
 
 Every outbound link and widget carries your affiliate ID, so bookings are credited to you.
 
-Each destination also has its own full page, e.g. `/things-to-do/rome/`, `/things-to-do/japan/` or `/things-to-do/europe/`, plus a directory at `/destinations/`. These pages are plain HTML generated at build time, so search engines can read and index them. Each page has the top sights, the GetYourGuide widget with category filters ("Food & drink", "Day trips"…), an optional Viator widget, hotel and flight search, and links to nearby places. The globe panel links to them with **Full guide**.
+Each destination also has its own full page, e.g. `/things-to-do/rome/`, `/things-to-do/japan/` or `/things-to-do/europe/`, plus a directory at `/destinations/`. These pages are plain HTML generated at build time, so search engines can read and index them. Each page has the top sights, the GetYourGuide widget with category filters ("Food & drink", "Day trips"…), hotel and flight search, and links to nearby places. The globe panel links to them with **Full guide**.
 
 Pressing **Enter** in the search box on something that isn't a destination (e.g. "food tour rome") sends the visitor to GetYourGuide's search with your partner ID. The orange search button always does that.
 
@@ -26,7 +26,6 @@ Open [`src/config.ts`](src/config.ts) and fill in:
 | Setting | Where to find it |
 |---|---|
 | `getYourGuide.partnerId` | GetYourGuide Partner Portal → account details |
-| `viator.pid` | Viator Partner Program dashboard (looks like `P00123456`) |
 | `booking.aid` | Booking.com Affiliate Partner Centre (your `aid` number) |
 | `travelpayouts.marker` | Travelpayouts → profile → Partner ID |
 | `travelpayouts.trs` *(optional)* | The project ID of this site in Travelpayouts |
@@ -35,8 +34,6 @@ Open [`src/config.ts`](src/config.ts) and fill in:
 While any ID is empty, `npm run dev` shows a yellow reminder. The links still work, but they earn nothing.
 
 **Booking.com through Travelpayouts:** if you joined Booking.com via Travelpayouts rather than directly, leave `booking.aid` empty and put the Booking.com program ID from your Travelpayouts dashboard in `booking.travelpayoutsProgramId`. Hotel links will then go through Travelpayouts with your marker.
-
-**Viator widget (optional):** in the Viator partner dashboard, go to Tools → Create Widget and make a *dynamic* product widget. From its embed code, copy `data-vi-partner-id` into `viator.widgetPartnerId` and `data-vi-widget-ref` into `viator.widgetRef`. Destination pages then show a "More tours from Viator" block under GetYourGuide's. One widget serves every page; the page sets the search term. See Viator's [dynamic widgets guide](https://partnerresources.viator.com/blog/features-tools/widget/dynamic-widgets/).
 
 After you deploy, click one link per partner and check that the click shows up in that partner's dashboard.
 
@@ -84,7 +81,6 @@ The 3D engine ([globe.gl](https://globe.gl) / three.js) loads in its own chunk, 
 ### Services the page calls from the visitor's browser
 
 - **GetYourGuide widget** (`widget.getyourguide.com`) shows activities. Ad blockers sometimes hide it; the panel and pages then fall back to a plain GetYourGuide link.
-- **Viator widget** (`viator.com`), only when you set it up, on destination pages.
 - **Travelpayouts place autocomplete** (`autocomplete.travelpayouts.com`, no key needed) finds any city or airport in the world for search and the flights form. Visitors' search terms are sent there.
 - **flagcdn.com** serves country flags.
 

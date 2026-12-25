@@ -10,7 +10,7 @@ import { config } from '../config';
 import { CITIES, cityById, type City } from '../data/cities';
 import { CONTINENTS, type Continent } from '../data/continents';
 import { CONTINENT_BLURBS, guideFor } from '../data/guides';
-import { aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl, hasViatorWidget, viatorSearchUrl } from '../lib/affiliates';
+import { aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl } from '../lib/affiliates';
 import { DIRECTORY_PATH, allPages, pageByPath, pageForRoute, type PageDef } from '../lib/pages';
 import { allCountries, citiesInContinent, citiesInCountry, countryOfCity, flagUrl, normalize, type CountryInfo, type Place } from '../lib/places';
 
@@ -147,19 +147,14 @@ ${breadcrumbs(opts.crumbs)}
 }
 
 function experiences(place: Place, heading: string) {
-  const viator = hasViatorWidget()
-    ? `<section class="block" id="viator"><div class="block-head"><h2>More tours from Viator</h2><span class="source">by Viator</span></div>
-<div data-mount="viator" class="widget-mount"></div></section>`
-    : '';
   return `<section class="block" id="experiences">
 <div class="block-head"><h2>${esc(heading)}</h2><span class="source">by GetYourGuide</span></div>
 <div class="filter-bar" data-mount="filters"></div>
 <div data-mount="gyg" class="widget-mount"><noscript>${sponsored(gygSearchUrl(place.name), 'text-link', `See activities in ${esc(place.name)} on GetYourGuide ${ext}`)}</noscript></div>
 <div class="cta-row page-cta">
 ${sponsored(gygSearchUrl(place.name), 'btn btn-primary', `<span>All activities in ${esc(place.name)} on GetYourGuide</span>${ext}`)}
-${sponsored(viatorSearchUrl(place.name), 'btn btn-ghost', `<span>Compare on Viator</span>${ext}`)}
 </div>
-</section>${viator}`;
+</section>`;
 }
 
 function planAside(place: Place) {
@@ -235,7 +230,7 @@ function cityPage(def: PageDef, city: City): RenderedPage {
     sights.length
       ? `The best things to do in ${city.name}: ${list(sights.slice(0, 3))} tickets and tours, plus hotels and flights.`
       : `The best things to do in ${city.name}: tours, tickets and experiences, plus hotels and flights.`,
-    ' Compare GetYourGuide and Viator in one place.',
+    ' Book with GetYourGuide.',
   );
 
   const body = `<div id="page" data-route="${esc(place.route)}" data-root="${root}">
@@ -309,7 +304,7 @@ ${footer(root)}
     head: head({
       path: def.path,
       title: `Things to Do in ${country.name}: Best Tours & Experiences | ${config.siteName}`,
-      description: fit(lede, ' Compare GetYourGuide and Viator.'),
+      description: fit(lede, ' Book with GetYourGuide.'),
       crumbs: ld,
     }),
     body,
