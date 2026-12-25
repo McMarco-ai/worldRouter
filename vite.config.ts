@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
@@ -7,6 +8,7 @@ import { defineConfig, runnerImport, type Plugin } from 'vite';
 const here = dirname(fileURLToPath(import.meta.url));
 const RENDERER = '/src/pages/render.ts';
 type Renderer = typeof import('./src/pages/render.ts');
+type OgModule = typeof import('./src/pages/og.ts');
 
 /** /things-to-do/<slug>/ and /destinations/ (with or without the trailing slash). */
 const PAGE_URL = /^\/((?:things-to-do\/[a-z0-9-]+)|destinations)\/?$/;
@@ -64,7 +66,7 @@ function destinationPages(): Plugin[] {
       if (!existsSync(templatePath)) return;
       // Loaded through Vite (not imported at the top) so the app code stays out of the config bundle.
       const { module: r } = await runnerImport<Renderer>(RENDERER, { root: here, configFile: false, logLevel: 'error' });
-      const { allPaths, fillTemplate, renderPath, robotsTxt, sitemapXml } = r;
+      const { allPaths, fillTemplate, homeShareTags, ogCards, renderPath, robotsTxt, sitemapXml } = r;
       const template = readFileSync(templatePath, 'utf-8');
       if (!template.includes('<!--wr:body-->')) throw new Error('destination.html lost its <!--wr:body--> marker during the build');
 
@@ -80,6 +82,38 @@ function destinationPages(): Plugin[] {
         writeFileSync(file, html);
       }
       rmSync(templatePath);
+
+      // The globe page's link-preview tags.
+      const indexPath = resolve(outDir, 'index.html');
+      writeFileSync(indexPath, readFileSync(indexPath, 'utf-8').replace('<!--wr:og-->', () => homeShareTags()));
+
+      // Link-preview images, one per page (things-to-do/rome/og.png…). Drawn once and
+      // cached by content, so later builds only redraw the ones that changed.
+      const started = Date.now();
+      const { module: og } = await runnerImport<OgModule>('/src/pages/og.ts', { root: here, configFile: false, logLevel: 'error' });
+      const { Resvg } = await import('@resvg/resvg-js');
+      const sharp = (await import('sharp')).default;
+      const cacheDir = resolve(here, 'node_modules/.cache/og-images');
+      mkdirSync(cacheDir, { recursive: true });
+      const winFonts = ['segoeui.ttf', 'segoeuib.ttf', 'seguibl.ttf'].map((f) => `C:/Windows/Fonts/${f}`);
+      const font = winFonts.every((f) => existsSync(f))
+        ? { loadSystemFonts: false, fontFiles: winFonts, defaultFontFamily: 'Segoe UI' }
+        : { loadSystemFonts: true, defaultFontFamily: 'Segoe UI' };
+      const cards = ogCards();
+      let drawn = 0;
+      for (const card of cards) {
+        const svg = og.ogSvg(card);
+        const cached = resolve(cacheDir, `${createHash('sha1').update(svg).digest('hex')}.png`);
+        if (!existsSync(cached)) {
+          const raw = new Resvg(svg, { font }).render().asPng();
+          writeFileSync(cached, await sharp(raw).png({ palette: true, quality: 90, effort: 7 }).toBuffer());
+          drawn++;
+        }
+        const file = resolve(outDir, card.file);
+        mkdirSync(dirname(file), { recursive: true });
+        copyFileSync(cached, file);
+      }
+      this.info(`${cards.length} link-preview images (${drawn} drawn, ${cards.length - drawn} from cache) in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 
       writeFileSync(resolve(outDir, 'robots.txt'), robotsTxt());
       const sitemap = sitemapXml();

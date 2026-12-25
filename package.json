@@ -17,7 +17,9 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/three": "^0.187.0",
+    "sharp": "^0.35.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "wrangler": "^4.177.0"

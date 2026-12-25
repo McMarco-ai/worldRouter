@@ -40,6 +40,8 @@ After you deploy, click one link per partner and check that the click shows up i
 ## 2. Customise
 
 - **Featured cities (451 today):** add a row to [`src/data/cities.ts`](src/data/cities.ts): id, name, country code, latitude, longitude, IATA code, and tier (1 is always visible, 3 appears only when zoomed in). Then add its one-line description and top sights to [`src/data/guides.ts`](src/data/guides.ts) under the same id. The next build creates its page, and its country's page if that country had none. Any other city in the world is still reachable through search.
+- **In-depth travel guides (8 today: Lisbon, Porto, Rome, Paris, Barcelona, London, Madrid, Amsterdam):** add an entry to [`src/data/cityGuides.ts`](src/data/cityGuides.ts) under the city's id: overview, best time to visit, areas to stay, a day-by-day itinerary, getting around and tips. Each area gets a Booking.com hotel link and each itinerary stop with `book` gets a GetYourGuide link automatically. The city page then becomes a full guide, with its own title, a "Travel guide" tag, and a place in the guides list on `/destinations/`. Review the facts and update `updated` from time to time.
+- **Spin the globe:** the orange button picks a random destination (best-known cities come up more often). Share `/#/spin` to spin on arrival. For videos, open **`/?clean#/spin`**: recording mode hides the interface, keeps the result on screen with your site name, and Space (or a click on the globe) spins again. The caption is in [`index.html`](index.html) (`clean-caption`).
 - **Widget language and size:** `getYourGuide.locale`, `getYourGuide.widgetItems` (globe panel) and `getYourGuide.pageWidgetItems` (destination pages) in `config.ts`.
 - **Interest shortcuts and page filters** ("Food & drink", "Day trips"…): `INTERESTS` in [`src/ui/tabs/activities.ts`](src/ui/tabs/activities.ts).
 - **Destination page layout and text:** [`src/pages/render.ts`](src/pages/render.ts) (HTML) and [`src/destination.css`](src/destination.css) (styles). Continent descriptions are in `guides.ts`.
@@ -58,6 +60,10 @@ npm run build      # outputs a static site in dist/
 - **GitHub Pages:** publish the `dist/` folder (a sub-path like `/worldRouter/` works as-is).
 
 Every place has its own shareable link on the globe, e.g. `/#/city/paris`, `/#/country/JP` or `/#/continent/europe`, and featured places also have their page under `/things-to-do/`.
+
+**Link previews:** every page gets a 1200×630 preview image (`og.png` next to it, a globe turned to the destination) and Open Graph / X tags, so links shared on WhatsApp, Facebook, X, LinkedIn or Slack show a card. They need `siteUrl`. The first build draws all images (about a minute and a half); later builds reuse them from `node_modules/.cache/og-images` and only redraw the ones that changed. The design is in [`src/pages/og.ts`](src/pages/og.ts).
+
+**Cloudflare:** this project deploys with `npm run deploy` (build, then upload `dist/` with Wrangler, configured in [`wrangler.jsonc`](wrangler.jsonc)).
 
 After the first deploy with `siteUrl` set, submit `https://your-site/sitemap.xml` in Google Search Console so the destination pages get indexed sooner.
 

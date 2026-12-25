@@ -611,3 +611,244 @@ body.page::after {
     flex-wrap: wrap;
   }
 }
+
+/* ── In-depth guides ────────────────────────────────────────────────────────── */
+
+.guide-toc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.guide-toc span {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.guide-toc a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.guide-toc a:hover {
+  border-color: var(--accent-2);
+  color: var(--accent-ink);
+}
+
+.guide-updated {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.guide-lead {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.guide-lead + .guide-lead {
+  margin-top: 12px;
+}
+.guide-summary {
+  margin: 0 0 16px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.season {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.season dt {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.season dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.area-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.area-for {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff1ea;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.area h3 {
+  margin: 2px 0 0;
+  font-size: 16.5px;
+  color: var(--ink);
+}
+.area p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.area-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.area-link:hover {
+  text-decoration: underline;
+}
+
+.itinerary {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.day h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.day-num {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.stops {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+.stops li {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.stop-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.stop-book:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.stop-book .ext {
+  width: 12px;
+  height: 12px;
+}
+
+.guide-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 20px;
+}
+.guide-list li {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.guide-list.tips li::marker {
+  color: var(--accent);
+}
+
+.cc-tag {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff;
+}
+
+@media (max-width: 720px) {
+  .guide-lead {
+    font-size: 15.5px;
+  }
+  .day {
+    padding: 14px;
+  }
+  .guide-toc {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px 14px;
+    padding: 0 16px 2px;
+    scrollbar-width: none;
+  }
+  .guide-toc a {
+    flex: none;
+  }
+}

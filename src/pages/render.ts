@@ -10,9 +10,11 @@ import { config } from '../config';
 import { CITIES, cityById, type City } from '../data/cities';
 import { CONTINENTS, type Continent } from '../data/continents';
 import { CONTINENT_BLURBS, guideFor } from '../data/guides';
+import { CITY_GUIDES, cityGuideFor, type CityGuide } from '../data/cityGuides';
 import { aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl } from '../lib/affiliates';
 import { DIRECTORY_PATH, allPages, pageByPath, pageForRoute, type PageDef } from '../lib/pages';
 import { allCountries, citiesInContinent, citiesInCountry, countryOfCity, flagUrl, normalize, type CountryInfo, type Place } from '../lib/places';
+import type { OgCard } from './og';
 
 export interface RenderedPage {
   path: string;
@@ -86,17 +88,55 @@ function breadcrumbs(crumbs: Crumb[]) {
     .join('')}</ol></nav>`;
 }
 
-function head(opts: { path: string; title: string; description: string; crumbs?: { label: string; path: string }[] }) {
+/** The site's address without "https://", for preview images: "worldrouter.pt". */
+const brandHost = () => (config.siteUrl ? new URL(config.siteUrl).host : config.siteName);
+
+/** Each page's preview image sits next to it: things-to-do/rome/og.png. */
+export const ogFileFor = (path: string) => `${path}og.png`;
+
+/** Link-preview tags (Open Graph and X/Twitter). Images need an absolute address, so they need siteUrl. */
+export function shareTags(opts: { path: string; title: string; description: string; imageAlt: string; type?: string }) {
+  const url = absolute(opts.path);
+  const image = absolute(ogFileFor(opts.path));
+  const lines = [
+    `<meta property="og:type" content="${opts.type ?? 'website'}">`,
+    `<meta property="og:site_name" content="${esc(config.siteName)}">`,
+    `<meta property="og:title" content="${esc(opts.title)}">`,
+    `<meta property="og:description" content="${esc(opts.description)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${esc(opts.title)}">`,
+    `<meta name="twitter:description" content="${esc(opts.description)}">`,
+  ];
+  if (url) lines.push(`<meta property="og:url" content="${esc(url)}">`);
+  if (image) {
+    lines.push(
+      `<meta property="og:image" content="${esc(image)}">`,
+      `<meta property="og:image:width" content="1200">`,
+      `<meta property="og:image:height" content="630">`,
+      `<meta property="og:image:alt" content="${esc(opts.imageAlt)}">`,
+      `<meta name="twitter:image" content="${esc(image)}">`,
+    );
+  }
+  return lines.join('\n');
+}
+
+function head(opts: {
+  path: string;
+  title: string;
+  description: string;
+  imageAlt: string;
+  crumbs?: { label: string; path: string }[];
+  extraLd?: object;
+}) {
   const url = absolute(opts.path);
   const lines = [
     `<title>${esc(opts.title)}</title>`,
     `<meta name="description" content="${esc(opts.description)}">`,
-    `<meta property="og:type" content="website">`,
-    `<meta property="og:title" content="${esc(opts.title)}">`,
-    `<meta property="og:description" content="${esc(opts.description)}">`,
+    shareTags({ path: opts.path, title: opts.title, description: opts.description, imageAlt: opts.imageAlt, type: opts.extraLd ? 'article' : 'website' }),
   ];
+  if (opts.extraLd) lines.push(`<script type="application/ld+json">${JSON.stringify(opts.extraLd).replace(/</g, '\\u003c')}</script>`);
   if (url) {
-    lines.push(`<link rel="canonical" href="${esc(url)}">`, `<meta property="og:url" content="${esc(url)}">`);
+    lines.push(`<link rel="canonical" href="${esc(url)}">`);
     if (opts.crumbs?.length) {
       const ld = {
         '@context': 'https://schema.org',
@@ -180,7 +220,8 @@ function cityCards(cities: City[], root: string) {
     .map((c) => {
       const g = guideFor(c.id);
       const href = hrefOf(`city/${c.id}`, root)!;
-      return `<li><a class="city-card" href="${href}"><span class="cc-name">${esc(c.name)}</span>${
+      const tag = cityGuideFor(c.id) ? '<span class="cc-tag">Travel guide</span>' : '';
+      return `<li><a class="city-card" href="${href}">${tag}<span class="cc-name">${esc(c.name)}</span>${
         g ? `<span class="cc-blurb">${esc(g.blurb)}</span><span class="cc-sights">${esc(g.sights.slice(0, 3).join(' · '))}</span>` : ''
       }</a></li>`;
     })
@@ -194,6 +235,72 @@ function linkList(items: { label: string; href: string; iso2?: string }[]) {
 }
 
 /* ── City pages ───────────────────────────────────────────────────────────── */
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthYear = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+
+/** The long-form guide sections, for cities that have one in cityGuides.ts. */
+function guideSections(city: City, g: CityGuide) {
+  const overview = `<section class="block guide-block" id="overview">
+<p class="guide-updated">Travel guide · Updated ${monthYear(g.updated)}</p>
+${g.overview.map((p) => `<p class="guide-lead">${esc(p)}</p>`).join('')}
+</section>`;
+
+  const bestTime = `<section class="block guide-block" id="best-time">
+<h2>Best time to visit ${esc(city.name)}</h2>
+<p class="guide-summary">${esc(g.bestTime.summary)}</p>
+<dl class="season-grid">${g.bestTime.seasons.map(([label, text]) => `<div class="season"><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl>
+</section>`;
+
+  const stay = `<section class="block guide-block" id="where-to-stay">
+<h2>Where to stay in ${esc(city.name)}</h2>
+<ul class="area-grid">${g.stay
+    .map(
+      (a) => `<li class="area"><span class="area-for">${esc(a.bestFor)}</span><h3>${esc(a.area)}</h3><p>${esc(a.text)}</p>${sponsored(
+        bookingSearchUrl({ destination: `${a.area}, ${city.name}` }),
+        'area-link',
+        `Hotels in ${esc(a.area)} ${ext}`,
+      )}</li>`,
+    )
+    .join('')}</ul>
+</section>`;
+
+  const itinerary = `<section class="block guide-block" id="itinerary">
+<h2>${esc(city.name)} in ${g.itinerary.length} days: itinerary</h2>
+<ol class="itinerary">${g.itinerary
+    .map(
+      (day, i) => `<li class="day"><h3><span class="day-num">Day ${i + 1}</span>${esc(day.title)}</h3><ul class="stops">${day.stops
+        .map(
+          (stop) =>
+            `<li>${esc(stop.text)}${stop.book ? ` ${sponsored(gygSearchUrl(stop.book), 'stop-book', `Book ${ext}`)}` : ''}</li>`,
+        )
+        .join('')}</ul></li>`,
+    )
+    .join('')}</ol>
+</section>`;
+
+  const practical = `<section class="block guide-block" id="getting-around">
+<h2>Getting around ${esc(city.name)}</h2>
+<ul class="guide-list">${g.gettingAround.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+</section>
+<section class="block guide-block" id="tips">
+<h2>Tips for visiting ${esc(city.name)}</h2>
+<ul class="guide-list tips">${g.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+</section>`;
+
+  const toc = `<nav class="guide-toc" aria-label="In this guide"><span>In this guide</span>${[
+    ['best-time', 'Best time to visit'],
+    ['where-to-stay', 'Where to stay'],
+    ['itinerary', `${g.itinerary.length}-day itinerary`],
+    ['experiences', 'Tours'],
+    ['getting-around', 'Getting around'],
+    ['tips', 'Tips'],
+  ]
+    .map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`)
+    .join('')}</nav>`;
+
+  return { toc, overview, bestTime, stay, itinerary, practical };
+}
 
 function cityPage(def: PageDef, city: City): RenderedPage {
   const place = def.place();
@@ -226,7 +333,15 @@ function cityPage(def: PageDef, city: City): RenderedPage {
     )}`,
   ].join('');
 
-  const description = fit(
+  const cg = cityGuideFor(city.id);
+  const gs = cg && guideSections(city, cg);
+
+  const description = cg
+    ? fit(
+        `Plan your trip to ${city.name}: the best time to visit, where to stay, a ${cg.itinerary.length}-day itinerary and the top tours and sights.`,
+        ' Book with GetYourGuide.',
+      )
+    : fit(
     sights.length
       ? `The best things to do in ${city.name}: ${list(sights.slice(0, 3))} tickets and tours, plus hotels and flights.`
       : `The best things to do in ${city.name}: tours, tickets and experiences, plus hotels and flights.`,
@@ -246,8 +361,11 @@ ${hero({
 })}
 <div class="wrap page-grid">
 <div class="dest-main">
+${gs ? gs.toc + gs.overview : guide?.summary ? `<section class="block guide-block" id="what-to-do"><h2>What to do in ${esc(city.name)}</h2><p class="guide-lead">${esc(guide.summary)}</p></section>` : ''}
 ${sights.length ? `<section class="block" id="sights"><h2>Top sights in ${esc(city.name)}</h2><ul class="sight-grid">${sightLinks}</ul></section>` : ''}
+${gs ? gs.bestTime + gs.stay + gs.itinerary : ''}
 ${experiences(place, `Top-rated experiences in ${city.name}`)}
+${gs ? gs.practical : ''}
 <section class="block" id="more">${more}</section>
 </div>
 ${planAside(place)}
@@ -258,7 +376,25 @@ ${footer(root)}
 
   return {
     path: def.path,
-    head: head({ path: def.path, title: `Things to Do in ${city.name}: Tours, Tickets & Hotels | ${config.siteName}`, description, crumbs: ld }),
+    head: head({
+      path: def.path,
+      title: cg
+        ? `${city.name} Travel Guide: Things to Do, Where to Stay & ${cg.itinerary.length}-Day Itinerary | ${config.siteName}`
+        : `Things to Do in ${city.name}: Tours, Tickets & Hotels | ${config.siteName}`,
+      description,
+      imageAlt: `A globe turned to ${city.name}`,
+      crumbs: ld,
+      extraLd: cg && {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: `${city.name} travel guide: things to do, where to stay and a ${cg.itinerary.length}-day itinerary`,
+        description,
+        dateModified: `${cg.updated}-01`,
+        image: absolute(ogFileFor(def.path)) || undefined,
+        mainEntityOfPage: absolute(def.path) || undefined,
+        publisher: { '@type': 'Organization', name: config.siteName },
+      },
+    }),
     body,
   };
 }
@@ -305,6 +441,7 @@ ${footer(root)}
       path: def.path,
       title: `Things to Do in ${country.name}: Best Tours & Experiences | ${config.siteName}`,
       description: fit(lede, ' Book with GetYourGuide.'),
+      imageAlt: `A globe turned to ${country.name}`,
       crumbs: ld,
     }),
     body,
@@ -365,6 +502,7 @@ ${footer(root)}
       path: def.path,
       title: `Things to Do in ${continent.name}: Destinations, Tours & Hotels | ${config.siteName}`,
       description: fit(lede, ` Browse ${citiesInContinent(continent.name).length} destinations with tours, tickets, hotels and flights.`),
+      imageAlt: `A globe turned to ${continent.name}`,
       crumbs: ld,
     }),
     body,
@@ -395,7 +533,12 @@ ${breadcrumbs([['Home', root], ['All destinations']])}
 <p class="lede">${CITIES.length} places to explore across ${sectionsCount()} continents. Pick one for its top sights, bookable tours, hotels and flights.</p>
 <div class="dest-actions"><a class="btn btn-glass" href="${root}">Explore on the globe</a></div>
 </div></section>
-<div class="wrap page-grid no-aside"><div class="dest-main">${sections}</div></div>
+<div class="wrap page-grid no-aside"><div class="dest-main">
+<section class="block" id="guides"><h2>In-depth travel guides</h2>${cityCards(
+    Object.keys(CITY_GUIDES).map((id) => cityById.get(id)!).filter(Boolean),
+    root,
+  )}</section>
+${sections}</div></div>
 </main>
 ${footer(root)}
 </div>`;
@@ -406,6 +549,7 @@ ${footer(root)}
       path,
       title: `All Destinations: Tours, Activities & Hotels | ${config.siteName}`,
       description: `Browse ${CITIES.length} destinations worldwide and find the best tours, tickets, hotels and flights for each.`,
+      imageAlt: 'A globe with destinations around the world',
     }),
     body,
   };
@@ -436,6 +580,81 @@ export function allPaths(): string[] {
 
 export function fillTemplate(template: string, page: RenderedPage): string {
   return template.replace('<!--wr:head-->', () => page.head).replace('<!--wr:body-->', () => page.body);
+}
+
+/** One preview image per page, plus the globe page's own (og.png at the root). */
+export function ogCards(): OgCard[] {
+  const brand = brandHost();
+  const cards: OgCard[] = [
+    {
+      file: ogFileFor(''),
+      kicker: 'Spin the globe',
+      title: 'Plan your next trip',
+      subtitle: `Tours, hotels & flights for ${CITIES.length} destinations`,
+      lat: 28,
+      lng: -12,
+      highlight: [],
+      brand,
+    },
+    {
+      file: ogFileFor(DIRECTORY_PATH),
+      kicker: 'Explore',
+      title: 'All destinations',
+      subtitle: `${CITIES.length} places across ${sectionsCount()} continents`,
+      lat: 20,
+      lng: 20,
+      highlight: [],
+      brand,
+    },
+  ];
+  for (const def of allPages()) {
+    const place = def.place();
+    const [kind, id] = def.route.split('/');
+    const base = { file: ogFileFor(def.path), lat: place.lat, lng: place.lng, brand };
+    if (kind === 'city') {
+      const city = cityById.get(id)!;
+      const country = countryOfCity(city);
+      cards.push({
+        ...base,
+        kicker: cityGuideFor(city.id) ? 'Travel guide' : 'Things to do in',
+        title: city.name,
+        subtitle: `${country && normalize(country.name) !== normalize(city.name) ? `${country.name} · ` : ''}Tours, hotels & flights`,
+        highlight: [city.country],
+        pin: { lat: city.lat, lng: city.lng },
+      });
+    } else if (kind === 'country' && place.country) {
+      const n = citiesInCountry(place.country.iso2).length;
+      cards.push({
+        ...base,
+        kicker: 'Things to do in',
+        title: place.country.name,
+        subtitle: `${n} destination${n === 1 ? '' : 's'} · Tours, hotels & flights`,
+        highlight: [place.country.iso2],
+      });
+    } else if (kind === 'continent' && place.continent) {
+      const continent = place.continent;
+      cards.push({
+        ...base,
+        kicker: 'Things to do in',
+        title: continent.name,
+        subtitle: `${citiesInContinent(continent.name).length} destinations · Tours, hotels & flights`,
+        highlight: allCountries()
+          .filter((c) => c.continent === continent && c.iso2)
+          .map((c) => c.iso2),
+      });
+    }
+  }
+  return cards;
+}
+
+/** Tags for the globe page (index.html), which is not built from this file. */
+export function homeShareTags(): string {
+  return shareTags({
+    path: '',
+    title: `${config.siteName} · Spin the globe, plan your next trip`,
+    description: 'Tours, activities, hotels and flights for anywhere on Earth: just spin the globe and click.',
+    imageAlt: 'A 3D globe with WorldRouter destinations',
+  });
 }
 
 export function sitemapXml(): string | undefined {

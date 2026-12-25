@@ -50,7 +50,7 @@ export const config = {
     /** Travelpayouts → Profile → Partner ID (formerly "marker"), e.g. '123456'. */
     marker: '817966',
     /** Optional: the project/traffic-source ID ("trs") from Travelpayouts. */
-    trs: '',
+    trs: '625015',
     /** Aviasales program ID inside Travelpayouts (4114 is Aviasales). */
     aviasalesProgramId: '4114',
     /** Which Aviasales site to send people to. */

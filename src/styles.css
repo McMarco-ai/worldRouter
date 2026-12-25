@@ -1491,3 +1491,189 @@ body.panel-open .site-foot {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Spin the globe ─────────────────────────────────────────────────────────── */
+
+.spin-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-left: -10px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px -6px rgba(255, 106, 61, 0.7);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.spin-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.spin-btn:disabled {
+  cursor: progress;
+  filter: saturate(0.7);
+}
+.spin-btn svg {
+  transition: transform 0.4s ease;
+}
+.spin-btn:hover svg {
+  transform: rotate(20deg);
+}
+body.is-spinning .spin-btn svg {
+  animation: spin-dice 0.6s linear infinite;
+}
+@keyframes spin-dice {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reveal {
+  position: fixed;
+  z-index: 18;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, 16px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.reveal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 30px 20px;
+  border-radius: 22px;
+  background: rgba(10, 16, 42, 0.72);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-lg);
+  color: var(--glass-text);
+  text-align: center;
+}
+.reveal-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.reveal-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.reveal-flag {
+  width: 40px;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.reveal-country {
+  font-size: 16px;
+  color: var(--glass-dim);
+}
+.reveal-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(200, 210, 245, 0.55);
+}
+
+/* Recording mode (?clean): only the globe, a caption, the reveal and the site name. */
+.clean-caption,
+.clean-brand {
+  display: none;
+}
+body.is-clean .topbar,
+body.is-clean .continents,
+body.is-clean .globe-tools,
+body.is-clean .popular,
+body.is-clean .hint-bubble,
+body.is-clean .site-foot,
+body.is-clean .panel,
+body.is-clean .dev-banner,
+body.is-clean .toast,
+body.is-clean .float-tooltip-kap {
+  display: none !important;
+}
+body.is-clean .globe {
+  cursor: pointer;
+}
+body.is-clean .clean-caption,
+body.is-clean .clean-brand {
+  display: block;
+  position: fixed;
+  z-index: 17;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+body.is-clean .clean-caption {
+  top: 7%;
+  width: min(90vw, 720px);
+  font-size: clamp(20px, 3.2vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+}
+body.is-clean .clean-brand {
+  bottom: 6%;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(10, 16, 42, 0.6);
+  border: 1px solid var(--glass-line);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+body.is-clean .reveal {
+  top: auto;
+  bottom: 16%;
+}
+
+@media (max-width: 899px) {
+  .spin-btn {
+    margin-left: -8px;
+    padding: 0 12px 0 10px;
+  }
+  .reveal {
+    top: 120px;
+    width: calc(100vw - 32px);
+  }
+  .reveal-card {
+    padding: 14px 18px 16px;
+  }
+}
+@media (max-width: 480px) {
+  /* Room for the spin button on phones: the chips speak for themselves. */
+  .popular-label {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.is-spinning .spin-btn svg {
+    animation: none;
+  }
+}

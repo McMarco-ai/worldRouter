@@ -3,7 +3,8 @@ import { config } from './config';
 import { cityById, CITIES } from './data/cities';
 import { CONTINENTS } from './data/continents';
 import { h, svgIcon } from './lib/dom';
-import { cityPlace, continentPlace, countryPlace, placeFromRoute, type Place } from './lib/places';
+import { cityPlace, continentPlace, countryOfCity, countryPlace, flagUrl, placeFromRoute, type Place } from './lib/places';
+import type { City } from './data/cities';
 import type { GlobeController, GlobeStyle, Highlight, PickMode } from './ui/globe';
 import { createPanel } from './ui/panel';
 import { warnMissingIds } from './ui/devBanner';
@@ -31,9 +32,10 @@ let rotating = true;
 import('./ui/globe')
   .then(({ createGlobe }) => {
     globe = createGlobe(globeEl, {
-      onCountry: (c) => go(countryPlace(c)),
-      onContinent: (c) => go(continentPlace(c)),
-      onCity: (c) => go(cityPlace(c)),
+      // In recording mode a click on the globe spins again instead (see below).
+      onCountry: (c) => !clean && go(countryPlace(c)),
+      onContinent: (c) => !clean && go(continentPlace(c)),
+      onCity: (c) => !clean && go(cityPlace(c)),
       onUserInteract: () => {
         hideHint();
         setRotate(false);
@@ -71,6 +73,11 @@ function go(place: Place | null) {
 
 function applyRoute() {
   const route = location.hash.replace(/^#\/?/, '');
+  if (route === SPIN_ROUTE) {
+    hide();
+    spin();
+    return;
+  }
   const place = route ? placeFromRoute(route) : undefined;
   if (place) show(place);
   else hide();
@@ -79,6 +86,7 @@ function applyRoute() {
 window.addEventListener('hashchange', applyRoute);
 
 function show(place: Place) {
+  hideReveal();
   hideHint();
   setRotate(false);
   panel.open(place);
@@ -237,6 +245,127 @@ async function share(place: Place) {
   } catch {
     toast(url);
   }
+}
+
+/* ── Spin the globe ─────────────────────────────────────────────────────────
+ * The globe whirls, slows down and lands on a random destination, which is
+ * then revealed. Shareable as worldrouter.pt/#/spin (spins on arrival).
+ * Recording mode, for screen-recorded videos: add ?clean to the address
+ * (worldrouter.pt/?clean#/spin). It hides the interface, keeps the reveal on
+ * screen, and Space or a click spins again.
+ */
+
+const SPIN_ROUTE = 'spin';
+const clean = new URLSearchParams(location.search).has('clean');
+document.body.classList.toggle('is-clean', clean);
+const host = config.siteUrl ? new URL(config.siteUrl).host : config.siteName;
+$('.clean-brand').textContent = host;
+
+const spinBtn = $<HTMLButtonElement>('#spin-btn');
+const spinLabel = spinBtn.querySelector('.spin-label')!;
+const revealEl = $('#reveal');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let spinning = false;
+const recent: string[] = [];
+let revealTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** A random city; the best-known ones come up more often, and never one of the last few. */
+function pickCity(): City {
+  const weight = (c: City) => (c.tier === 1 ? 4 : c.tier === 2 ? 2 : 1);
+  const pool = CITIES.filter((c) => !recent.includes(c.id));
+  let r = Math.random() * pool.reduce((sum, c) => sum + weight(c), 0);
+  const city = pool.find((c) => (r -= weight(c)) < 0) ?? pool[pool.length - 1];
+  recent.push(city.id);
+  if (recent.length > 12) recent.shift();
+  return city;
+}
+
+function spin() {
+  if (spinning) return;
+  const city = pickCity();
+  const place = cityPlace(city);
+  if (panel.isOpen()) hide();
+  hideReveal();
+  hideHint();
+  setSpinning(true);
+
+  const land = () => {
+    setSpinning(false);
+    reveal(city, place);
+  };
+  if (!globe && globeEl.classList.contains('is-failed')) return land();
+
+  withGlobe(async (g) => {
+    g.setHighlight({});
+    g.setOffset(0, 0);
+    const alt = window.innerWidth < 900 ? place.altitude * 1.25 : place.altitude;
+    const landed = reducedMotion
+      ? (g.flyTo(place.lat, place.lng, alt, 900), await new Promise((r) => setTimeout(r, 900)), true)
+      : await g.spinTo(place.lat, place.lng, alt);
+    if (!landed) return setSpinning(false);
+    g.setHighlight({ cityId: city.id, point: { lat: place.lat, lng: place.lng } });
+    land();
+  });
+}
+
+function setSpinning(on: boolean) {
+  spinning = on;
+  document.body.classList.toggle('is-spinning', on);
+  spinBtn.disabled = on;
+  spinLabel.textContent = on ? 'Spinning…' : 'Spin the globe';
+  if (on) setRotate(false);
+}
+
+function reveal(city: City, place: Place) {
+  const country = countryOfCity(city);
+  const flag = flagUrl(city.country);
+  revealEl.replaceChildren(
+    h(
+      'div',
+      { class: 'reveal-card' },
+      h('span', { class: 'reveal-kicker' }, 'Your next trip'),
+      h(
+        'span',
+        { class: 'reveal-name' },
+        flag ? h('img', { class: 'reveal-flag', src: flag, alt: '', width: 40, height: 30 }) : null,
+        city.name,
+      ),
+      country ? h('span', { class: 'reveal-country' }, country.name) : null,
+      clean ? h('span', { class: 'reveal-hint' }, 'Press Space to spin again') : null,
+    ),
+  );
+  revealEl.classList.add('is-visible');
+  document.title = `${city.name} · ${config.siteName}`;
+  if (clean) return; // recording mode: keep the card up, no panel
+
+  revealTimer = setTimeout(() => {
+    // Arrived through #/spin: swap that entry for the city, so Back doesn't spin again.
+    if (location.hash === `#/${SPIN_ROUTE}`) location.replace(`#/${place.route}`);
+    else go(place);
+  }, 1900);
+}
+
+function hideReveal() {
+  clearTimeout(revealTimer);
+  revealEl.classList.remove('is-visible');
+}
+
+spinBtn.addEventListener('click', spin);
+
+if (clean) {
+  document.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      spin();
+    }
+  });
+  // A click (not the end of a drag) on the globe spins again.
+  let downAt: [number, number] | null = null;
+  globeEl.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+  globeEl.addEventListener('pointerup', (e) => {
+    if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6) spin();
+    downAt = null;
+  });
 }
 
 warnMissingIds();

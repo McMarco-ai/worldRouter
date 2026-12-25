@@ -327,6 +327,21 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
     offsetFrame = requestAnimationFrame(step);
   }
 
+  let spinFrame = 0;
+  let spinDone: ((landed: boolean) => void) | null = null;
+  function finishSpin(landed: boolean) {
+    spinFrame = 0;
+    const done = spinDone;
+    spinDone = null;
+    done?.(landed);
+  }
+  function cancelSpin() {
+    if (spinFrame) cancelAnimationFrame(spinFrame);
+    finishSpin(false);
+  }
+  // Grabbing the globe mid-spin stops it where it is.
+  controls.addEventListener('start', cancelSpin);
+
   const onResize = () => {
     globe.width(container.clientWidth).height(container.clientHeight);
     scheduleDeclutter();
@@ -335,10 +350,44 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
 
   return {
     flyTo(lat: number, lng: number, alt: number, ms = 1400) {
+      cancelSpin();
       globe.pointOfView({ lat, lng, altitude: alt }, ms);
     },
+    /**
+     * "Spin the globe": whirls several full turns, slows down and lands on the
+     * given point, zooming in at the end. Resolves true when it landed, false
+     * when it was interrupted (the visitor grabbed the globe, or another move).
+     */
+    spinTo(lat: number, lng: number, alt: number, ms = 5200, turns = 3) {
+      cancelSpin();
+      controls.autoRotate = false;
+      const from = globe.pointOfView();
+      // Always spin eastwards (like the auto-rotation), several full turns past the target.
+      const delta = ((((lng - from.lng) % 360) + 360) % 360) + 360 * turns;
+      const peak = Math.max(from.altitude, startAlt() * 1.15);
+      const start = performance.now();
+      return new Promise<boolean>((resolve) => {
+        spinDone = resolve;
+        const step = (now: number) => {
+          const k = Math.min(1, (now - start) / ms);
+          const turn = 1 - Math.pow(1 - k, 4); // fast start, long slow finish
+          const settle = k < 0.55 ? 0 : (k - 0.55) / 0.45;
+          const s = settle * settle * (3 - 2 * settle);
+          globe.pointOfView({
+            lng: from.lng + delta * turn,
+            lat: from.lat + (lat - from.lat) * s,
+            altitude: k < 0.55 ? from.altitude + (peak - from.altitude) * Math.min(1, k / 0.25) : peak + (alt - peak) * s,
+          });
+          if (k < 1) spinFrame = requestAnimationFrame(step);
+          else finishSpin(true);
+        };
+        spinFrame = requestAnimationFrame(step);
+      });
+    },
+    isSpinning: () => spinFrame !== 0,
     /** Back to the starting view of the whole globe. */
     home() {
+      cancelSpin();
       globe.pointOfView({ lat: 22, lng: globe.pointOfView().lng, altitude: startAlt() }, 1200);
     },
     zoomBy(factor: number) {
