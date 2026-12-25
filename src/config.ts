@@ -17,7 +17,7 @@ export const config = {
    * e.g. 'https://worldrouter.com'. Needed for the sitemap and for Google to
    * index the destination pages properly. Leave empty until you have a domain.
    */
-  siteUrl: 'https://worldrouter.worldrouter.workers.dev',
+  siteUrl: 'https://worldrouter.pt',
 
   /** Shown on the outbound links as a campaign/label so you can tell this site's sales apart. */
   campaign: 'worldrouter',
