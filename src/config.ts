@@ -61,6 +61,12 @@ export const config = {
     yesimProgramId: '5998',
     /** Airalo eSIM program ID inside Travelpayouts (8310 is Airalo): the secondary eSIM link. */
     airaloProgramId: '8310',
+    /** Kiwitaxi program ID inside Travelpayouts (647 is Kiwitaxi): airport transfers. */
+    kiwitaxiProgramId: '647',
+    /** Klook program ID inside Travelpayouts (4110 is Klook): activities in Asia and Oceania. */
+    klookProgramId: '4110',
+    /** Tiqets program ID inside Travelpayouts (2074 is Tiqets): museum and attraction tickets. */
+    tiqetsProgramId: '2074',
   },
 };
 

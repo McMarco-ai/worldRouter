@@ -6,7 +6,7 @@
 import './styles.css';
 import './destination.css';
 import { config } from './config';
-import { gygSearchUrl, gygWidgetMarkup } from './lib/affiliates';
+import { gygSearchUrl, gygWidgetMarkup, kiwitaxiUrl, kiwitaxiWidgetMarkup } from './lib/affiliates';
 import { h } from './lib/dom';
 import { placeHref } from './lib/pages';
 import { placeFromRoute, type Place } from './lib/places';
@@ -32,6 +32,7 @@ if (searchRoot) createSearch(searchRoot, { onPlace: go });
 
 if (place) {
   mountExperiences(place);
+  mountTransfers(place);
   mountPlan(place);
 }
 
@@ -89,6 +90,23 @@ function mountExperiences(p: Place) {
   }
 
   show('All', p.query);
+}
+
+/* ── Kiwitaxi airport transfers ────────────────────────────────────────────── */
+
+function mountTransfers(p: Place) {
+  const mount = document.querySelector<HTMLElement>('[data-mount="transfers"]');
+  const to = mount?.dataset.to;
+  if (!mount || !to) return;
+  mount.replaceChildren(
+    partnerWidget({
+      markup: kiwitaxiWidgetMarkup(to),
+      title: `Airport transfers to ${to}, from Kiwitaxi`,
+      fallbackHref: kiwitaxiUrl(p.country),
+      fallbackLabel: `Book a transfer to ${to} on Kiwitaxi`,
+      skeletonCards: 2,
+    }),
+  );
 }
 
 /* ── Hotels & flights card ────────────────────────────────────────────────── */

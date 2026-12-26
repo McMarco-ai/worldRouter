@@ -12,10 +12,10 @@ import { CONTINENTS, type Continent } from '../data/continents';
 import { CONTINENT_BLURBS, guideFor } from '../data/guides';
 import { CITY_GUIDES, cityGuideFor, type CityGuide } from '../data/cityGuides';
 import { ESSENTIALS } from '../data/essentials';
-import { airaloUrl, aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl, yesimUrl } from '../lib/affiliates';
-import { MONTHS_SHORT, bestMonths, climateFor, monthRanges } from '../lib/climate';
+import { airaloUrl, aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl, kiwitaxiUrl, moreActivityLinks, yesimUrl } from '../lib/affiliates';
+import { MONTHS_SHORT, bestMonths, climateFor, monthRanges, monthScore } from '../lib/climate';
 import { VISA_GROUPS, visaFor, visaName, visaPassports, visaSource, visaSummary, visaText, visaUpdated, type VisaGroup } from '../lib/visa';
-import { DIRECTORY_PATH, MY_MAP_PATH, VISA_DIR, allPages, pageByPath, pageForRoute, visaPagePath, type PageDef } from '../lib/pages';
+import { DIRECTORY_PATH, MONTH_SLUGS, MY_MAP_PATH, VISA_DIR, WHERE_DIR, allPages, monthPagePath, pageByPath, pageForRoute, visaPagePath, type PageDef } from '../lib/pages';
 import { allCountries, citiesInContinent, citiesInCountry, countryOfCity, flagUrl, getCountry, normalize, type CountryInfo, type Place } from '../lib/places';
 import type { OgCard } from './og';
 
@@ -75,7 +75,7 @@ function header(root: string, globeHash: string) {
 function footer(root: string) {
   return `<footer class="page-foot"><div class="wrap">
 <p>${esc(config.siteName)} may earn a commission when you book through partner links, at no extra cost to you. Prices and availability are set by our partners.</p>
-<p><a href="${root}">Explore the globe</a> · <a href="${root}${DIRECTORY_PATH}">All destinations</a> · <a href="${root}${VISA_DIR}">Visa requirements</a> · <a href="${root}${MY_MAP_PATH}">Travel map</a></p>
+<p><a href="${root}">Explore the globe</a> · <a href="${root}${DIRECTORY_PATH}">All destinations</a> · <a href="${root}${WHERE_DIR}">Where to go when</a> · <a href="${root}${VISA_DIR}">Visa requirements</a> · <a href="${root}${MY_MAP_PATH}">Travel map</a></p>
 </div></footer>`;
 }
 
@@ -197,6 +197,17 @@ function experiences(place: Place, heading: string) {
 <div class="cta-row page-cta">
 ${sponsored(gygSearchUrl(place.name), 'btn btn-primary', `<span>All activities in ${esc(place.name)} on GetYourGuide</span>${ext}`)}
 </div>
+${place.kind === 'continent' ? '' : `<p class="more-partners">Also compare: ${moreActivityLinks(place.name, (place.country?.continent ?? place.continent)?.id)
+  .map((l) => sponsored(l.href, 'text-link', `${esc(l.label)} ${ext}`))
+  .join(' ')}</p>`}
+</section>`;
+}
+
+function transfersBlock(place: Place, to: string) {
+  return `<section class="block" id="transfers">
+<div class="block-head"><h2>Airport transfers &amp; taxis to ${esc(to)}</h2><span class="source">by Kiwitaxi</span></div>
+<p class="fine">Fixed-price rides booked ahead: the driver meets you at arrivals and waits if the flight is late.</p>
+<div data-mount="transfers" data-to="${esc(to)}" class="widget-mount"><noscript>${sponsored(kiwitaxiUrl(place.country), 'text-link', `Book a transfer on Kiwitaxi ${ext}`)}</noscript></div>
 </section>`;
 }
 
@@ -207,13 +218,14 @@ function planAside(place: Place) {
 <p>${sponsored(bookingSearchUrl({ destination: place.query }), 'text-link', `Hotels in ${esc(place.name)} on Booking.com ${ext}`)}</p>
 <p>${sponsored(aviasalesHomeUrl(), 'text-link', `Search flights on Aviasales ${ext}`)}</p>
 </div>
+${place.kind === 'continent' ? '' : `<p class="transfer-line">${sponsored(kiwitaxiUrl(place.country), 'text-link', `Airport transfer on Kiwitaxi ${ext}`)}</p>`}
 ${place.country?.iso2 ? `<p class="esim-line">${sponsored(yesimUrl(place.country), 'text-link', `eSIM for ${esc(place.country.name)} on Yesim ${ext}`)}</p>` : ''}
 </div></aside>`;
 }
 
 /* ── Know before you go: weather, practical facts, entry rules ────────────── */
 
-function weatherBlock(cityId: string, name: string) {
+function weatherBlock(cityId: string, name: string, root: string) {
   const c = climateFor(cityId);
   if (!c) return '';
   const best = monthRanges(bestMonths(c));
@@ -233,6 +245,10 @@ function weatherBlock(cityId: string, name: string) {
 ${best ? `<p class="best-time"><strong>Best time to visit ${esc(name)}: ${esc(best)}</strong>, when days are pleasant and rain is light. ${esc(hottest)} is the warmest month (around ${Math.max(...c.hi)}°C) and ${esc(wettest)} the wettest.</p>` : ''}
 <div class="climate-chart" role="img" aria-label="Average daily high and low temperatures and rainfall in ${esc(name)} by month">${cols}</div>
 <p class="fine">Average daily high and low (°C) and rainfall (blue bars). Long-term climate averages from NASA POWER; a single year can differ.</p>
+${bestMonths(c).length && bestMonths(c).length < 12 ? `<p class="month-links">Where else is great then? ${bestMonths(c)
+    .slice(0, 4)
+    .map((m) => `<a href="${root}${monthPagePath(m)}">${MONTHS[m]}</a>`)
+    .join(' · ')}</p>` : ''}
 </section>`;
 }
 
@@ -447,7 +463,8 @@ ${gs ? gs.toc + gs.overview : guide?.summary ? `<section class="block guide-bloc
 ${sights.length ? `<section class="block" id="sights"><h2>Top sights in ${esc(city.name)}</h2><ul class="sight-grid">${sightLinks}</ul></section>` : ''}
 ${gs ? gs.bestTime + gs.stay + gs.itinerary : ''}
 ${experiences(place, `Top-rated experiences in ${city.name}`)}
-${weatherBlock(city.id, city.name)}
+${transfersBlock(place, city.name)}
+${weatherBlock(city.id, city.name, root)}
 ${gs ? gs.practical : ''}
 ${country && pageForRoute(`country/${country.id}`)?.route === place.route ? essentialsBlock(country, root) + entryBlock(country, root) : country && pageForRoute(`country/${country.id}`) ? `<p class="practical-link">Plugs, money, tipping and visa rules: <a href="${root}${pageForRoute(`country/${country.id}`)!.path}#essentials">practical info for ${esc(country.name)}</a>.</p>` : ''}
 <section class="block" id="more">${more}</section>
@@ -511,8 +528,9 @@ ${hero({ place, root, crumbs, title: `Things to do in ${country.name}`, lede, ac
 <div class="dest-main">
 <section class="block" id="destinations"><h2>Top destinations in ${esc(country.name)}</h2>${cityCards(cities, root)}</section>
 ${experiences(place, `Top-rated experiences in ${country.name}`)}
+${cities[0] ? transfersBlock(place, cities[0].name) : ''}
 ${essentialsBlock(country, root)}
-${cities[0] ? weatherBlock(cities[0].id, cities[0].name) : ''}
+${cities[0] ? weatherBlock(cities[0].id, cities[0].name, root) : ''}
 ${entryBlock(country, root)}
 ${neighbours.length ? `<section class="block" id="more"><h2>More in ${esc(country.continent.name)}</h2>${linkList(neighbours.map(({ c, page }) => ({ label: c.name, href: root + page.path, iso2: c.iso2 })))}</section>` : ''}
 </div>
@@ -782,6 +800,119 @@ ${footer(root)}
   };
 }
 
+/* ── Where to go in each month ─────────────────────────────────────────────── */
+
+/** Cities at their best in month m (0–11), most pleasant first. */
+function monthPicks(m: number) {
+  return CITIES.map((city) => ({ city, c: climateFor(city.id) }))
+    .filter((x): x is { city: City; c: NonNullable<ReturnType<typeof climateFor>> } => Boolean(x.c))
+    .map(({ city, c }) => ({ city, c, score: monthScore(c.hi[m], c.rain[m]), best: bestMonths(c).includes(m) }))
+    .filter((x) => x.best && x.score >= 0.6)
+    .sort((a, b) => b.score - a.score || a.city.tier - b.city.tier);
+}
+
+function monthNav(m: number | null, root: string) {
+  return `<nav class="month-nav" aria-label="Months">${MONTHS.map((name, i) =>
+    i === m ? `<span aria-current="page">${name.slice(0, 3)}</span>` : `<a href="${root}${monthPagePath(i)}">${name.slice(0, 3)}</a>`,
+  ).join('')}</nav>`;
+}
+
+function monthPage(path: string, m: number): RenderedPage {
+  const root = rootFor(path);
+  const month = MONTHS[m];
+  const picks = monthPicks(m);
+  const byContinent = CONTINENTS.map((ct) => ({
+    ct,
+    list: picks.filter((p) => countryOfCity(p.city)?.continent === ct).slice(0, 12),
+  })).filter((x) => x.list.length);
+  const top = picks.slice(0, 3).map((p) => p.city.name);
+  const lede = `${picks.length} destinations are at their best in ${month}: comfortable daytime temperatures and little rain. Top picks include ${list(top)}.`;
+  const card = ({ city, c }: (typeof picks)[number]) => {
+    const href = hrefOf(`city/${city.id}`, root)!;
+    const country = countryOfCity(city);
+    return `<li><a class="month-card" href="${href}">${flagImg(city.country, 24, 17)}<span class="mc-name">${esc(city.name)}</span><span class="mc-country">${esc(
+      country?.name ?? '',
+    )}</span><span class="mc-wx">${c.hi[m]}° / ${c.lo[m]}° · ${c.rain[m]} mm rain</span></a></li>`;
+  };
+  const sections = byContinent
+    .map(({ ct, list: l }) => `<section class="block" id="${ct.id}" style="--tint:${ct.color}"><h2>${esc(ct.name)} in ${month}</h2><ul class="month-grid">${l.map(card).join('')}</ul></section>`)
+    .join('');
+  const crumbs: Crumb[] = [['Home', root], ['Where to go when', root + WHERE_DIR], [month]];
+  const body = `<div id="page" data-root="${root}">
+${header(root, '#/')}
+<main>
+<section class="dest-hero" style="--tint:#f5b942"><div class="wrap">
+${breadcrumbs(crumbs)}
+<div class="hero-title"><h1>Where to go in ${month}</h1></div>
+<p class="lede">${esc(lede)}</p>
+${monthNav(m, root)}
+</div></section>
+<div class="wrap page-grid no-aside"><div class="dest-main">
+${sections}
+<p class="fine attribution">Picked from long-term climate averages (NASA POWER): daytime highs between about 18 and 30°C and low rainfall. Holidays, festivals and crowds are not taken into account. Next: <a href="${root}${monthPagePath((m + 1) % 12)}">where to go in ${MONTHS[(m + 1) % 12]}</a>.</p>
+</div></div>
+</main>
+${footer(root)}
+</div>`;
+  return {
+    path,
+    head: head({
+      path,
+      title: `Where to Go in ${month}: ${picks.length} Best Places to Travel | ${config.siteName}`,
+      description: clip(lede, 160),
+      imageAlt: `A globe with the best places to visit in ${month}`,
+      crumbs: [
+        { label: 'Home', path: '' },
+        { label: 'Where to go when', path: WHERE_DIR },
+        { label: month, path },
+      ],
+    }),
+    body,
+  };
+}
+
+function monthIndexPage(): RenderedPage {
+  const path = WHERE_DIR;
+  const root = rootFor(path);
+  const items = MONTHS.map((name, m) => {
+    const picks = monthPicks(m);
+    return `<li><a class="month-card" href="${root}${monthPagePath(m)}"><span class="mc-name">${name}</span><span class="mc-country">${picks.length} destinations</span><span class="mc-wx">${esc(
+      picks
+        .slice(0, 3)
+        .map((p) => p.city.name)
+        .join(' · '),
+    )}</span></a></li>`;
+  }).join('');
+  const body = `<div id="page" data-root="${root}">
+${header(root, '#/')}
+<main>
+<section class="dest-hero" style="--tint:#f5b942"><div class="wrap">
+${breadcrumbs([['Home', root], ['Where to go when']])}
+<div class="hero-title"><h1>Where to go when: the best places to travel each month</h1></div>
+<p class="lede">Pick a month to see which of our ${CITIES.length} destinations have pleasant weather then, continent by continent.</p>
+</div></section>
+<div class="wrap page-grid no-aside"><div class="dest-main">
+<section class="block"><ul class="month-grid">${items}</ul></section>
+</div></div>
+</main>
+${footer(root)}
+</div>`;
+  return {
+    path,
+    head: head({
+      path,
+      title: `Where to Go When: Best Places to Travel Each Month | ${config.siteName}`,
+      description: `The best destinations for every month of the year, picked from climate data for ${CITIES.length} places: warm, dry and pleasant for sightseeing.`,
+      imageAlt: 'A globe with the best places to visit each month',
+      crumbs: [
+        { label: 'Home', path: '' },
+        { label: 'Where to go when', path },
+      ],
+    }),
+    body,
+  };
+}
+
 /* ── Travel map landing page (the map itself lives on the globe) ──────────── */
 
 function travelMapPage(): RenderedPage {
@@ -830,6 +961,9 @@ export function renderPath(path: string): RenderedPage | undefined {
   if (path === DIRECTORY_PATH) return directoryPage();
   if (path === VISA_DIR) return visaIndexPage();
   if (path === MY_MAP_PATH) return travelMapPage();
+  if (path === WHERE_DIR) return monthIndexPage();
+  const m = MONTH_SLUGS.findIndex((_, i) => monthPagePath(i) === path);
+  if (m >= 0) return monthPage(path, m);
   const passport = visaPaths().get(path);
   if (passport) return passportPage(path, passport);
   const def = pageByPath(path);
@@ -846,7 +980,7 @@ export function renderPath(path: string): RenderedPage | undefined {
 }
 
 export function allPaths(): string[] {
-  return [DIRECTORY_PATH, ...allPages().map((p) => p.path), VISA_DIR, ...visaPaths().keys(), MY_MAP_PATH];
+  return [DIRECTORY_PATH, ...allPages().map((p) => p.path), VISA_DIR, ...visaPaths().keys(), MY_MAP_PATH, WHERE_DIR, ...MONTH_SLUGS.map((_, i) => monthPagePath(i))];
 }
 
 export function fillTemplate(template: string, page: RenderedPage): string {
@@ -900,6 +1034,30 @@ export function ogCards(): OgCard[] {
       brand,
     },
   );
+  cards.push({
+    file: ogFileFor(WHERE_DIR),
+    kicker: 'Where to go when',
+    title: 'The best places for every month',
+    subtitle: `Picked from climate data for ${CITIES.length} destinations`,
+    lat: 20,
+    lng: 10,
+    highlight: [],
+    brand,
+  });
+  MONTHS.forEach((month, m) => {
+    const picks = monthPicks(m);
+    const lead = picks[0]?.city;
+    cards.push({
+      file: ogFileFor(monthPagePath(m)),
+      kicker: 'Where to go in',
+      title: month,
+      subtitle: `${picks.length} destinations at their best`,
+      lat: lead ? Math.max(-35, Math.min(45, lead.lat)) : 20,
+      lng: lead?.lng ?? 0,
+      highlight: [...new Set(picks.map((p) => p.city.country))],
+      brand,
+    });
+  });
   for (const [path, p] of visaPaths()) {
     const c = getCountry(p);
     const g = visaSummary(p);

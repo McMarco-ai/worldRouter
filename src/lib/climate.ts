@@ -21,7 +21,8 @@ export function climateFor(cityId: string): Climate | undefined {
   return c ? { hi: c[0], lo: c[1], rain: c[2] } : undefined;
 }
 
-function monthScore(hi: number, rain: number) {
+/** How pleasant a month is for sightseeing, 0–1: comfortable daytime highs and little rain. */
+export function monthScore(hi: number, rain: number) {
   const temp = hi >= 18 && hi <= 29.5 ? 1 : hi >= 14 && hi <= 32 ? 0.65 : hi >= 10 && hi <= 35 ? 0.3 : 0.05;
   const wet = rain < 60 ? 1 : rain < 120 ? 0.85 : rain < 200 ? 0.6 : 0.35;
   return temp * wet;

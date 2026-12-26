@@ -201,6 +201,69 @@ export function airaloUrl(country?: { iso2: string; name: string }): string {
   return tp.marker ? viaTravelpayouts(url, tp.airaloProgramId) : url;
 }
 
+/* ── More partners: attraction tickets, Asia activities, airport transfers ── */
+
+/** Tiqets search; it lands on the city's attractions page when it knows the city. */
+export function tiqetsSearchUrl(query: string): string {
+  const url = `https://www.tiqets.com/en/search?q=${encodeURIComponent(query)}`;
+  return tp.marker ? viaTravelpayouts(url, tp.tiqetsProgramId) : url;
+}
+
+/** Klook search: strongest in Asia and Oceania. */
+export function klookSearchUrl(query: string): string {
+  const url = `https://www.klook.com/search/result/?query=${encodeURIComponent(query)}`;
+  return tp.marker ? viaTravelpayouts(url, tp.klookProgramId) : url;
+}
+
+/** Continents where Klook is worth showing next to GetYourGuide. */
+const KLOOK_CONTINENTS = new Set(['asia', 'oceania']);
+
+/** Extra activity partners for a place: Tiqets everywhere, Klook in Asia and Oceania. */
+export function moreActivityLinks(name: string, continentId?: string): { label: string; href: string }[] {
+  const links = [{ label: 'Tickets on Tiqets', href: tiqetsSearchUrl(name) }];
+  if (continentId && KLOOK_CONTINENTS.has(continentId)) links.push({ label: 'Tours on Klook', href: klookSearchUrl(name) });
+  return links;
+}
+
+/**
+ * Kiwitaxi country pages that were checked to exist (kiwitaxi.com/en/<slug>).
+ * A country not listed here links to Kiwitaxi's home page, which has its own search.
+ */
+const KIWITAXI_SLUGS: Record<string, string> = {
+  PT: 'portugal',
+};
+
+/**
+ * Kiwitaxi's transfer search widget from Travelpayouts (promo 2949), set to a
+ * destination city: it lists the popular rides into that city with prices.
+ */
+export function kiwitaxiWidgetMarkup(destination: string): string {
+  const params = new URLSearchParams({
+    currency: 'EUR',
+    trs: tp.trs,
+    shmarker: tp.marker,
+    locale: 'en',
+    from: '',
+    to: destination,
+    country: '',
+    powered_by: 'false',
+    height: '',
+    wtype: 'true',
+    transfers_limit: '8',
+    button_color: '#ff6a3d',
+    campaign_id: '1',
+    promo_id: '2949',
+  });
+  return `<script async src="https://tpwgts.com/content?${esc(params.toString())}" charset="utf-8"></script>`;
+}
+
+/** Kiwitaxi airport transfers for a country (its home page when the country is unknown). */
+export function kiwitaxiUrl(country?: { iso2: string }): string {
+  const slug = country ? KIWITAXI_SLUGS[country.iso2] : undefined;
+  const url = slug ? `https://kiwitaxi.com/en/${slug}` : 'https://kiwitaxi.com/en';
+  return tp.marker ? viaTravelpayouts(url, tp.kiwitaxiProgramId) : url;
+}
+
 /* ── Helpers ──────────────────────────────────────────────────────────────── */
 
 export function slugify(s: string): string {

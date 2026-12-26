@@ -1,5 +1,5 @@
 import { config } from '../../config';
-import { gygSearchUrl, gygWidgetMarkup } from '../../lib/affiliates';
+import { gygSearchUrl, gygWidgetMarkup, moreActivityLinks } from '../../lib/affiliates';
 import { h, partnerLink, svgIcon } from '../../lib/dom';
 import { cityPlace, countryPlace, type Place } from '../../lib/places';
 import { partnerWidget } from '../widgets';
@@ -86,6 +86,16 @@ export function activitiesTab(place: Place, ctx: TabContext): TabView {
           svgIcon('external', 15),
         ),
       ),
+      place.kind === 'continent'
+        ? null
+        : h(
+            'div',
+            { class: 'more-partners' },
+            h('span', null, 'Also compare:'),
+            moreActivityLinks(place.name, (place.country?.continent ?? place.continent)?.id).map((l) =>
+              partnerLink(l.href, { class: 'text-link' }, l.label, svgIcon('external', 13)),
+            ),
+          ),
     ),
   );
 

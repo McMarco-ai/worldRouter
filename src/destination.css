@@ -936,10 +936,25 @@ body.page::after {
   align-items: center;
   gap: 8px;
 }
+.transfer-line,
 .esim-line {
   margin: 12px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+.transfer-line + .esim-line {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+.more-partners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  color: var(--ink-3);
+  font-size: 14px;
 }
 .practical-link {
   margin: 0 0 28px;
@@ -1120,4 +1135,88 @@ i.vdot.g-blocked { background: #8a8fa8; }
   .page .cc-m {
     font-size: 10px;
   }
+}
+
+/* ── Where to go when ─────────────────────────────────────────────────────── */
+
+.month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+.month-nav a,
+.month-nav span {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.month-nav a:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.month-nav span {
+  background: #fff;
+  color: var(--ink);
+}
+.month-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.month-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  height: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.month-card:hover {
+  border-color: var(--accent-2);
+  transform: translateY(-1px);
+}
+.month-card .flag {
+  grid-row: span 3;
+  border-radius: 3px;
+}
+.month-card > span {
+  grid-column: 2;
+}
+.month-card:not(:has(.flag)) > span {
+  grid-column: 1 / -1;
+}
+.mc-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.mc-country {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.mc-wx {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.month-links {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.month-links a {
+  color: var(--accent-ink);
+  font-weight: 600;
 }

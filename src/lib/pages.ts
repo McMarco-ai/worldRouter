@@ -21,6 +21,10 @@ export const PAGE_DIR = 'things-to-do';
 export const DIRECTORY_PATH = 'destinations/';
 export const VISA_DIR = 'visa/';
 export const MY_MAP_PATH = 'travel-map/';
+export const WHERE_DIR = 'where-to-go/';
+export const MONTH_SLUGS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+/** where-to-go/march/ for month index 2. */
+export const monthPagePath = (m: number) => `${WHERE_DIR}${MONTH_SLUGS[m]}/`;
 
 /** Every passport has a static visa page: visa/portugal-passport/. */
 export const visaPagePath = (passportName: string) => `${VISA_DIR}${slugify(passportName)}-passport/`;

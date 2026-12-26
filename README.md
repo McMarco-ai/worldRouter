@@ -5,6 +5,7 @@ A travel site built around a 3D globe. Visitors spin it, click a city, country o
 - **Things to do**: live, bookable activities from GetYourGuide's official widget, plus a link to the full GetYourGuide search.
 - **Stays**: a Booking.com hotel search with dates, guests and rooms filled in.
 - **Flights**: an Aviasales flight search (through Travelpayouts), with the route drawn on the globe.
+- **Taxis**: airport transfers and taxis from Kiwitaxi's search widget (Travelpayouts promo 2949), set to the city; a country offers its main cities to pick from. City and country pages have the same widget in an "Airport transfers & taxis" section.
 - **Info**: entry rules for the visitor's passport, the weather month by month and the best time to visit, practical facts (plugs, money, emergency numbers, tipping) and an eSIM link (Yesim, with Airalo to compare).
 
 Two buttons above the globe controls recolour the whole globe:
@@ -37,6 +38,9 @@ Open [`src/config.ts`](src/config.ts) and fill in:
 | `travelpayouts.trs` *(optional)* | The project ID of this site in Travelpayouts |
 | `travelpayouts.yesimProgramId` | Yesim's program ID in Travelpayouts (5998): the main eSIM button |
 | `travelpayouts.airaloProgramId` | Airalo's program ID in Travelpayouts (8310): the "compare on Airalo" link |
+| `travelpayouts.kiwitaxiProgramId` | Kiwitaxi's program ID in Travelpayouts (647): airport transfer links |
+| `travelpayouts.klookProgramId` | Klook's program ID in Travelpayouts (4110): "Tours on Klook" for Asia and Oceania |
+| `travelpayouts.tiqetsProgramId` | Tiqets' program ID in Travelpayouts (2074): "Tickets on Tiqets" everywhere |
 | `siteUrl` | Your live address, e.g. `https://worldrouter.com`. Adds the sitemap, `robots.txt` sitemap line, canonical links and breadcrumb data that search engines use. |
 
 While any ID is empty, `npm run dev` shows a yellow reminder. The links still work, but they earn nothing.
@@ -56,6 +60,8 @@ After you deploy, click one link per partner and check that the click shows up i
 - **Visa data:** run `node scripts/update-visa.mjs` every month or so, then rebuild. It downloads the latest weekly release of the open [Visa-requirements](https://github.com/Riedel-David/Visa-requirements) dataset (built from Wikipedia, CC BY-SA 4.0) into [`src/data/visa.ts`](src/data/visa.ts). The attribution and "confirm with the embassy" notes on the visa pages are required by that licence: keep them.
 - **Practical facts per country:** [`src/data/essentials.ts`](src/data/essentials.ts) (plugs, voltage, driving side, emergency numbers, tipping researched in December 2026; currency, languages and calling codes from mledoze/countries). Edit by hand when something changes.
 - **Weather:** [`src/data/climate.ts`](src/data/climate.ts) has monthly averages per city from NASA POWER. New cities need a row there for their weather chart. The "best time to visit" rule is `bestMonths()` in [`src/lib/climate.ts`](src/lib/climate.ts).
+- **Airport transfers:** Kiwitaxi links go to Kiwitaxi's home page (it has its own search) unless the country is in `KIWITAXI_SLUGS` in [`src/lib/affiliates.ts`](src/lib/affiliates.ts). Add a country there only after opening `kiwitaxi.com/en/<slug>` and seeing its page.
+- **Where to go in [month]:** the `/where-to-go/<month>/` pages pick every city whose weather score that month is high, from the same climate data as the weather charts.
 - **eSIM country pages:** Yesim and Airalo page names that don't match the country name are in `YESIM_SLUGS` and `AIRALO_SLUGS` in [`src/lib/affiliates.ts`](src/lib/affiliates.ts).
 - **Colours:** the CSS variables at the top of [`src/styles.css`](src/styles.css), and the continent tints in [`src/data/continents.ts`](src/data/continents.ts).
 - **Site name and texts:** `siteName` in `config.ts`, and the title and description in [`index.html`](index.html).
