@@ -19,6 +19,11 @@ import {
 
 export const PAGE_DIR = 'things-to-do';
 export const DIRECTORY_PATH = 'destinations/';
+export const VISA_DIR = 'visa/';
+export const MY_MAP_PATH = 'travel-map/';
+
+/** Every passport has a static visa page: visa/portugal-passport/. */
+export const visaPagePath = (passportName: string) => `${VISA_DIR}${slugify(passportName)}-passport/`;
 
 export interface PageDef {
   /** Path from the site root, with a trailing slash: "things-to-do/rome/". */

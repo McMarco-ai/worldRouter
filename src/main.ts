@@ -6,7 +6,8 @@ import { h, svgIcon } from './lib/dom';
 import { cityPlace, continentPlace, countryOfCity, countryPlace, flagUrl, placeFromRoute, type Place } from './lib/places';
 import type { City } from './data/cities';
 import type { GlobeController, GlobeStyle, Highlight, PickMode } from './ui/globe';
-import { createPanel } from './ui/panel';
+import { createLenses, parseSharedMap } from './ui/lenses';
+import { createPanel, type TabId } from './ui/panel';
 import { warnMissingIds } from './ui/devBanner';
 import { createSearch } from './ui/search';
 
@@ -33,7 +34,7 @@ import('./ui/globe')
   .then(({ createGlobe }) => {
     globe = createGlobe(globeEl, {
       // In recording mode a click on the globe spins again instead (see below).
-      onCountry: (c) => !clean && go(countryPlace(c)),
+      onCountry: (c) => !clean && !lenses.handleCountry(c) && go(countryPlace(c)),
       onContinent: (c) => !clean && go(continentPlace(c)),
       onCity: (c) => !clean && go(cityPlace(c)),
       onUserInteract: () => {
@@ -59,14 +60,39 @@ const panel = createPanel(panelEl, {
   onPlace: (p) => go(p),
   onRoute: (a, b) => withGlobe((g) => g.setRoute(a, b)),
   onShare: share,
+  onVisaMap: (p) => (location.hash = `#/visa/${p}`),
 });
+
+/* ── Lenses: the visa map and the travel map recolour the globe ───────────── */
+
+const lensBtns = document.querySelectorAll<HTMLButtonElement>('[data-lens-btn]');
+const lenses = createLenses({
+  withGlobe,
+  toast: (m) => toast(m),
+  onChange: (lens) => {
+    document.body.dataset.lens = lens ?? '';
+    lensBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lensBtn === lens)));
+    // Lenses colour countries, so clicks pick countries rather than continents.
+    if (lens && mode !== 'country') document.querySelector<HTMLButtonElement>('[data-mode-btn="country"]')?.click();
+  },
+});
+lensBtns.forEach((btn) =>
+  btn.addEventListener('click', () => {
+    if (lenses.current() === btn.dataset.lensBtn) {
+      lenses.close();
+      if (panel.isOpen()) return;
+      go(null);
+    } else location.hash = btn.dataset.lensBtn === 'visa' ? '#/visa' : '#/my-map';
+  }),
+);
 
 createSearch($('#search-root'), { onPlace: (p) => go(p) });
 
 /* ── Routing: every place has a shareable URL like #/city/paris ───────────── */
 
 function go(place: Place | null) {
-  const target = place ? `#/${place.route}` : '#/';
+  // Closing a place while a lens is open goes back to the lens.
+  const target = place ? `#/${place.route}` : lenses.route() ? `#/${lenses.route()}` : '#/';
   if (location.hash === target || (!place && !location.hash)) applyRoute();
   else location.hash = target;
 }
@@ -76,6 +102,16 @@ function applyRoute() {
   if (route === SPIN_ROUTE) {
     hide();
     spin();
+    return;
+  }
+  if (route === 'visa' || route.startsWith('visa/')) {
+    hide();
+    lenses.openVisa(route.slice(5).toUpperCase() || undefined);
+    return;
+  }
+  if (route === 'my-map' || route.startsWith('my-map?')) {
+    hide();
+    lenses.openMyMap(parseSharedMap(route.split('?')[1] ?? ''));
     return;
   }
   const place = route ? placeFromRoute(route) : undefined;
@@ -89,7 +125,9 @@ function show(place: Place) {
   hideReveal();
   hideHint();
   setRotate(false);
-  panel.open(place);
+  // On the visa map, a country opens on its entry requirements.
+  const tab: TabId | undefined = lenses.current() === 'visa' && place.kind !== 'continent' ? 'info' : undefined;
+  panel.open(place, tab);
   const highlight = highlightFor(place);
   withGlobe((g) => g.setHighlight(highlight));
   layoutOffset();

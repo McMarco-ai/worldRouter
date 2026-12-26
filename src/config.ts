@@ -57,6 +57,10 @@ export const config = {
     aviasalesHost: 'www.aviasales.com',
     /** Language for place autocomplete in search and the flights form. */
     locale: 'en',
+    /** Yesim eSIM program ID inside Travelpayouts (5998 is Yesim): the main eSIM button. */
+    yesimProgramId: '5998',
+    /** Airalo eSIM program ID inside Travelpayouts (8310 is Airalo): the secondary eSIM link. */
+    airaloProgramId: '8310',
   },
 };
 

@@ -10,8 +10,8 @@ const RENDERER = '/src/pages/render.ts';
 type Renderer = typeof import('./src/pages/render.ts');
 type OgModule = typeof import('./src/pages/og.ts');
 
-/** /things-to-do/<slug>/ and /destinations/ (with or without the trailing slash). */
-const PAGE_URL = /^\/((?:things-to-do\/[a-z0-9-]+)|destinations)\/?$/;
+/** /things-to-do/<slug>/, /visa/<slug>/, /visa/, /travel-map/ and /destinations/ (trailing slash optional). */
+const PAGE_URL = /^\/((?:things-to-do\/[a-z0-9-]+)|(?:visa\/[a-z0-9-]+)|visa|travel-map|destinations)\/?$/;
 
 /**
  * Destination pages. In `npm run dev` they are rendered on request; in

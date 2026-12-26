@@ -67,6 +67,9 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
   const labelWidths = new Map<string, number>();
   let declutterTimer = 0;
   let lastDeclutter = 0;
+  /** A lens (visa map, travel map) colours every country itself. */
+  let paint: ((iso2: string) => string | undefined) | null = null;
+  let paintNote: ((iso2: string) => string | undefined) | null = null;
 
   const material = new MeshPhongMaterial({
     color: new Color(OCEAN),
@@ -79,7 +82,10 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
   const startLng = Math.max(-170, Math.min(170, -new Date().getTimezoneOffset() / 4));
   const startAlt = () => (window.innerWidth < 600 ? 3.1 : 2.2);
 
-  const globe = new Globe(container, { rendererConfig: { antialias: true, alpha: true } })
+  // Phones and tablets: fewer pixels, no antialiasing, coarser country shapes, no tweens.
+  const lowPower = matchMedia('(pointer: coarse)').matches || window.innerWidth < 900;
+
+  const globe = new Globe(container, { rendererConfig: { antialias: !lowPower, alpha: true, powerPreference: 'high-performance' } })
     .backgroundColor('rgba(0,0,0,0)')
     .globeMaterial(material)
     .showAtmosphere(true)
@@ -89,7 +95,8 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
     .height(container.clientHeight)
     // Countries
     .polygonsData(COUNTRY_FEATURES)
-    .polygonsTransitionDuration(250)
+    .polygonsTransitionDuration(lowPower ? 0 : 250)
+    .polygonCapCurvatureResolution(lowPower ? 10 : 5)
     .polygonLabel((d) => tooltip(d as CountryFeature))
     .onPolygonHover((d) => {
       hover = (d as CountryFeature) ?? null;
@@ -106,7 +113,7 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
       }
     })
     // City markers
-    .htmlElementsData(BASE_MARKERS)
+    .htmlElementsData(BASE_MARKERS.filter((d) => d.tier === 1))
     .htmlLat('lat')
     .htmlLng('lng')
     .htmlAltitude(0.01)
@@ -134,6 +141,20 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
 
   refreshPolygons();
   setZoomClass(startAlt());
+
+  if (lowPower) globe.renderer().setPixelRatio(Math.min(1.5, window.devicePixelRatio));
+
+  // Nothing to draw while the globe is scrolled away or the tab is hidden.
+  let onScreen = true;
+  const syncPaused = () => {
+    if (onScreen && !document.hidden) globe.resumeAnimation();
+    else globe.pauseAnimation();
+  };
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    syncPaused();
+  }).observe(container);
+  document.addEventListener('visibilitychange', syncPaused);
 
   const controls = globe.controls();
   controls.autoRotate = true;
@@ -180,6 +201,12 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
     const selected = hl.countryIds?.has(f.properties.id) ?? false;
     const inContinent = hl.continentName === f.properties.continent;
     const hovered = hoverMatches(f);
+    if (paint) {
+      if (selected) return accent(0.9);
+      const c = paint(f.properties.iso2);
+      if (!c) return hovered ? 'rgba(255,255,255,0.22)' : 'rgba(132, 160, 240, 0.12)';
+      return withAlpha(c, hovered ? 0.95 : 0.72);
+    }
     if (style === 'satellite') {
       if (selected) return accent(0.42);
       if (hovered) return 'rgba(255,255,255,0.2)';
@@ -215,6 +242,11 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
 
   function tooltip(f: CountryFeature): string {
     const p = f.properties;
+    const note = paintNote?.(p.iso2);
+    if (paint && note !== undefined) {
+      const flag = flagUrl(p.iso2);
+      return `<div class="tt">${flag ? `<img src="${flag}" alt="" width="20" height="14">` : ''}<strong>${esc(p.name)}</strong><span>${esc(note)}</span></div>`;
+    }
     if (mode === 'continent') {
       return `<div class="tt"><strong>${esc(p.continent)}</strong><span>Click to explore the continent</span></div>`;
     }
@@ -238,8 +270,41 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
     declutterTimer = window.setTimeout(() => {
       declutterTimer = 0;
       lastDeclutter = performance.now();
+      syncMarkers();
       declutter();
     }, wait);
+  }
+
+  /* ── Markers: only the ones this view can show exist as page elements ──
+     globe.gl repositions every marker element on every frame, so 451 of them
+     made phones stutter. Far away only the top cities show, mid-zoom the top
+     two tiers, and close up only cities near the middle of the view. */
+
+  let extraDatum: MarkerDatum | null = null;
+  let markerKey = '';
+
+  function markerVisibleNow(d: MarkerDatum, pov: { lat: number; lng: number; altitude: number }, horizon: number) {
+    if (d.id === hl.cityId) return true;
+    if (zoomLevel === 'far') return d.tier === 1;
+    if (zoomLevel === 'mid') return d.tier <= 2;
+    // Close up: on the near side of the globe and inside the screen, with a margin for labels.
+    if (angularDistance(pov.lat, pov.lng, d.lat, d.lng) > horizon) return false;
+    const { x, y } = globe.getScreenCoords(d.lat, d.lng, 0.01);
+    return x > -160 && x < container.clientWidth + 40 && y > -40 && y < container.clientHeight + 40;
+  }
+
+  function syncMarkers() {
+    const pov = globe.pointOfView();
+    // Points farther than this from the view's centre are behind the globe's edge.
+    const horizon = Math.acos(1 / (1 + pov.altitude)) * (180 / Math.PI);
+    const next = BASE_MARKERS.filter((d) => markerVisibleNow(d, pov, horizon));
+    if (extraDatum) next.push(extraDatum);
+    const key = next.map((d) => d.id).join(',');
+    if (key === markerKey) return;
+    markerKey = key;
+    const keep = new Set(next.map((d) => d.id));
+    for (const id of [...markerEls.keys()]) if (!keep.has(id)) markerEls.delete(id);
+    globe.htmlElementsData(next);
   }
 
   /** Whether the zoom level shows this marker's label (styles.css has the same rules). */
@@ -429,15 +494,23 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
       hl = next;
       for (const [id, el] of markerEls) el.classList.toggle('is-selected', id === next.cityId);
       if (extraChanged) {
-        const extra = next.extraMarker
-          ? [{ id: '__extra', name: next.extraMarker.name, lat: next.extraMarker.lat, lng: next.extraMarker.lng, tier: 1 }]
-          : [];
+        extraDatum = next.extraMarker
+          ? { id: '__extra', name: next.extraMarker.name, lat: next.extraMarker.lat, lng: next.extraMarker.lng, tier: 1 }
+          : null;
         markerEls.delete('__extra');
-        globe.htmlElementsData([...BASE_MARKERS, ...extra]);
+        markerKey = ''; // a new extra marker must be rebuilt even if the id list matches
       }
+      syncMarkers();
       globe.ringsData(next.point ? [next.point] : []);
       refreshPolygons();
       scheduleDeclutter();
+    },
+    /** Colour every country with `fn` (hex colours), or go back to the normal look with null. */
+    setPaint(fn: ((iso2: string) => string | undefined) | null, note?: (iso2: string) => string | undefined) {
+      paint = fn;
+      paintNote = note ?? null;
+      refreshPolygons();
+      globe.polygonLabel((d) => tooltip(d as CountryFeature));
     },
     setRoute(from?: { lat: number; lng: number }, to?: { lat: number; lng: number }) {
       globe.arcsData(
@@ -448,6 +521,14 @@ export function createGlobe(container: HTMLElement, cb: GlobeCallbacks) {
 }
 
 export type GlobeController = ReturnType<typeof createGlobe>;
+
+/** Great-circle distance in degrees. */
+function angularDistance(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const r = Math.PI / 180;
+  const cos =
+    Math.sin(lat1 * r) * Math.sin(lat2 * r) + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lng2 - lng1) * r);
+  return Math.acos(Math.max(-1, Math.min(1, cos))) / r;
+}
 
 function withAlpha(hex: string, a: number) {
   const n = parseInt(hex.slice(1), 16);

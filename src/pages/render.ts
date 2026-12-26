@@ -11,9 +11,12 @@ import { CITIES, cityById, type City } from '../data/cities';
 import { CONTINENTS, type Continent } from '../data/continents';
 import { CONTINENT_BLURBS, guideFor } from '../data/guides';
 import { CITY_GUIDES, cityGuideFor, type CityGuide } from '../data/cityGuides';
-import { aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl } from '../lib/affiliates';
-import { DIRECTORY_PATH, allPages, pageByPath, pageForRoute, type PageDef } from '../lib/pages';
-import { allCountries, citiesInContinent, citiesInCountry, countryOfCity, flagUrl, normalize, type CountryInfo, type Place } from '../lib/places';
+import { ESSENTIALS } from '../data/essentials';
+import { airaloUrl, aviasalesHomeUrl, bookingSearchUrl, gygSearchUrl, yesimUrl } from '../lib/affiliates';
+import { MONTHS_SHORT, bestMonths, climateFor, monthRanges } from '../lib/climate';
+import { VISA_GROUPS, visaFor, visaName, visaPassports, visaSource, visaSummary, visaText, visaUpdated, type VisaGroup } from '../lib/visa';
+import { DIRECTORY_PATH, MY_MAP_PATH, VISA_DIR, allPages, pageByPath, pageForRoute, visaPagePath, type PageDef } from '../lib/pages';
+import { allCountries, citiesInContinent, citiesInCountry, countryOfCity, flagUrl, getCountry, normalize, type CountryInfo, type Place } from '../lib/places';
 import type { OgCard } from './og';
 
 export interface RenderedPage {
@@ -72,7 +75,7 @@ function header(root: string, globeHash: string) {
 function footer(root: string) {
   return `<footer class="page-foot"><div class="wrap">
 <p>${esc(config.siteName)} may earn a commission when you book through partner links, at no extra cost to you. Prices and availability are set by our partners.</p>
-<p><a href="${root}">Explore the globe</a> · <a href="${root}${DIRECTORY_PATH}">All destinations</a></p>
+<p><a href="${root}">Explore the globe</a> · <a href="${root}${DIRECTORY_PATH}">All destinations</a> · <a href="${root}${VISA_DIR}">Visa requirements</a> · <a href="${root}${MY_MAP_PATH}">Travel map</a></p>
 </div></footer>`;
 }
 
@@ -204,7 +207,86 @@ function planAside(place: Place) {
 <p>${sponsored(bookingSearchUrl({ destination: place.query }), 'text-link', `Hotels in ${esc(place.name)} on Booking.com ${ext}`)}</p>
 <p>${sponsored(aviasalesHomeUrl(), 'text-link', `Search flights on Aviasales ${ext}`)}</p>
 </div>
+${place.country?.iso2 ? `<p class="esim-line">${sponsored(yesimUrl(place.country), 'text-link', `eSIM for ${esc(place.country.name)} on Yesim ${ext}`)}</p>` : ''}
 </div></aside>`;
+}
+
+/* ── Know before you go: weather, practical facts, entry rules ────────────── */
+
+function weatherBlock(cityId: string, name: string) {
+  const c = climateFor(cityId);
+  if (!c) return '';
+  const best = monthRanges(bestMonths(c));
+  const max = Math.max(...c.hi, 1);
+  const maxRain = Math.max(...c.rain, 1);
+  const cols = c.hi
+    .map(
+      (hi, i) => `<div class="cc-col" title="${MONTHS_SHORT[i]}: ${hi}° / ${c.lo[i]}°, ${c.rain[i]} mm"><span class="cc-hi">${hi}°</span><span class="cc-bar" style="height:${Math.round(
+        Math.max(8, (Math.max(hi, 0) / max) * 80),
+      )}px;--t:${hi}"></span><span class="cc-lo">${c.lo[i]}°</span><span class="cc-rain" style="height:${Math.round(4 + (c.rain[i] / maxRain) * 26)}px"></span><span class="cc-m">${MONTHS_SHORT[i]}</span></div>`,
+    )
+    .join('');
+  const wettest = MONTHS_SHORT[c.rain.indexOf(Math.max(...c.rain))];
+  const hottest = MONTHS_SHORT[c.hi.indexOf(Math.max(...c.hi))];
+  return `<section class="block" id="weather">
+<h2>Weather in ${esc(name)} by month</h2>
+${best ? `<p class="best-time"><strong>Best time to visit ${esc(name)}: ${esc(best)}</strong>, when days are pleasant and rain is light. ${esc(hottest)} is the warmest month (around ${Math.max(...c.hi)}°C) and ${esc(wettest)} the wettest.</p>` : ''}
+<div class="climate-chart" role="img" aria-label="Average daily high and low temperatures and rainfall in ${esc(name)} by month">${cols}</div>
+<p class="fine">Average daily high and low (°C) and rainfall (blue bars). Long-term climate averages from NASA POWER; a single year can differ.</p>
+</section>`;
+}
+
+function essentialsBlock(country: CountryInfo, root: string) {
+  const e = ESSENTIALS[country.iso2];
+  if (!e) return '';
+  const rows: [string, string][] = [
+    ['Capital', e.capital ?? ''],
+    ['Currency', e.currency.map((x) => `${x.name} (${x.code}${x.symbol ? `, ${x.symbol}` : ''})`).join(', ')],
+    ['Languages', e.languages.join(', ')],
+    ['Power plugs', `Type ${list(e.plugs)} · ${e.voltage}`],
+    ['Driving', `On the ${e.drive}`],
+    ['Emergency', e.emergency],
+    ['Calling code', e.calling],
+    ['Tipping', e.tipping],
+  ];
+  return `<section class="block" id="essentials">
+<h2>Know before you go: ${esc(country.name)}</h2>
+<dl class="facts">${rows
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+    .join('')}</dl>
+<div class="esim-cta"><div><strong>Stay connected in ${esc(country.name)}</strong><span>Install an eSIM before you fly and skip roaming fees. Or ${sponsored(
+    airaloUrl(country),
+    'text-link',
+    'compare plans on Airalo',
+  )}.</span></div>${sponsored(yesimUrl(country), 'btn btn-primary', `<span>Get an eSIM</span>${ext}`)}</div>
+<p class="fine">Checked December 2026. Currency, language and calling-code data from <a href="https://github.com/mledoze/countries" rel="nofollow noopener" target="_blank">mledoze/countries</a> (ODbL). Visa rules for ${esc(country.name)}: <a href="#visa">see below</a> or <a href="${root}#/visa">the visa map</a>.</p>
+</section>`;
+}
+
+/** Passports most visitors hold, for the entry table on country pages. */
+const COMMON_PASSPORTS = ['US', 'GB', 'CA', 'AU', 'DE', 'FR', 'ES', 'IT', 'PT', 'BR', 'MX', 'IN', 'CN', 'ZA'];
+
+function entryBlock(country: CountryInfo, root: string) {
+  const rows = COMMON_PASSPORTS.filter((p) => p !== country.iso2)
+    .map((p) => ({ p, e: visaFor(p, country.iso2) }))
+    .filter((x) => x.e && x.e.group !== 'unknown');
+  if (!rows.length) return '';
+  const free = visaPassports.filter((p) => {
+    const g = visaFor(p, country.iso2)?.group;
+    return g === 'free' || g === 'eta';
+  }).length;
+  return `<section class="block" id="visa">
+<h2>Do I need a visa for ${esc(country.name)}?</h2>
+<p>Holders of ${free} passports can visit ${esc(country.name)} without applying for a visa in advance (some need an online travel authorisation). Here is what the most common passports need:</p>
+<table class="visa-table"><thead><tr><th>Passport</th><th>Entry to ${esc(country.name)}</th></tr></thead><tbody>${rows
+    .map(
+      ({ p, e }) =>
+        `<tr><td><a href="${root}${visaPagePath(visaName(p))}">${flagImg(p, 20, 14)}${esc(visaName(p))}</a></td><td><span class="visa-pill g-${e!.group}">${esc(visaText(e!))}</span></td></tr>`,
+    )
+    .join('')}</tbody></table>
+<p class="fine">Community data from Wikipedia (CC BY-SA 4.0), checked ${visaUpdated}. Rules change: always confirm with the embassy before you travel. <a href="${root}#/visa">Check any passport on the visa map</a>.</p>
+</section>`;
 }
 
 function heroActions(place: Place, root: string, withPlan: boolean) {
@@ -365,7 +447,9 @@ ${gs ? gs.toc + gs.overview : guide?.summary ? `<section class="block guide-bloc
 ${sights.length ? `<section class="block" id="sights"><h2>Top sights in ${esc(city.name)}</h2><ul class="sight-grid">${sightLinks}</ul></section>` : ''}
 ${gs ? gs.bestTime + gs.stay + gs.itinerary : ''}
 ${experiences(place, `Top-rated experiences in ${city.name}`)}
+${weatherBlock(city.id, city.name)}
 ${gs ? gs.practical : ''}
+${country && pageForRoute(`country/${country.id}`)?.route === place.route ? essentialsBlock(country, root) + entryBlock(country, root) : country && pageForRoute(`country/${country.id}`) ? `<p class="practical-link">Plugs, money, tipping and visa rules: <a href="${root}${pageForRoute(`country/${country.id}`)!.path}#essentials">practical info for ${esc(country.name)}</a>.</p>` : ''}
 <section class="block" id="more">${more}</section>
 </div>
 ${planAside(place)}
@@ -427,6 +511,9 @@ ${hero({ place, root, crumbs, title: `Things to do in ${country.name}`, lede, ac
 <div class="dest-main">
 <section class="block" id="destinations"><h2>Top destinations in ${esc(country.name)}</h2>${cityCards(cities, root)}</section>
 ${experiences(place, `Top-rated experiences in ${country.name}`)}
+${essentialsBlock(country, root)}
+${cities[0] ? weatherBlock(cities[0].id, cities[0].name) : ''}
+${entryBlock(country, root)}
 ${neighbours.length ? `<section class="block" id="more"><h2>More in ${esc(country.continent.name)}</h2>${linkList(neighbours.map(({ c, page }) => ({ label: c.name, href: root + page.path, iso2: c.iso2 })))}</section>` : ''}
 </div>
 ${planAside(place)}
@@ -557,10 +644,194 @@ ${footer(root)}
 
 const sectionsCount = () => CONTINENTS.filter((c) => pageForRoute(`continent/${c.id}`)).length;
 
+/* ── Visa pages: one per passport, plus an index ──────────────────────────── */
+
+const GROUP_HEADINGS: Record<Exclude<VisaGroup, 'home' | 'unknown'>, string> = {
+  free: 'Visa-free destinations',
+  eta: 'Online travel authorisation (ETA) needed',
+  easy: 'e-Visa or visa on arrival',
+  required: 'Visa required in advance',
+  blocked: 'Special permit or no admission',
+};
+
+const visaPaths = () => new Map(visaPassports.map((p) => [visaPagePath(visaName(p)), p]));
+const freeCount = (p: string) => {
+  const g = visaSummary(p);
+  return (g.get('free')?.length ?? 0) + (g.get('eta')?.length ?? 0);
+};
+
+/** Link to our page for a destination when we have one, else plain text. */
+function destLabel(iso2: string, root: string) {
+  const page = pageForRoute(`country/${iso2}`);
+  const name = getCountry(iso2)?.name ?? visaName(iso2);
+  return `${flagImg(iso2, 20, 14)}${page ? `<a href="${root}${page.path}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}`;
+}
+
+function attribution(source: string | undefined) {
+  return `<p class="fine attribution">Visa data derived from Wikipedia${
+    source ? ` (<a href="${esc(source)}" rel="nofollow noopener" target="_blank">source article</a>)` : ''
+  } by Wikipedia contributors, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="nofollow noopener" target="_blank">CC BY-SA 4.0</a>, via the open Visa-requirements dataset; transformed and summarised by ${esc(
+    config.siteName,
+  )}. Checked ${visaUpdated}. Community data can be incomplete or out of date: always confirm with the embassy or official government source before you travel.</p>`;
+}
+
+function passportPage(path: string, passport: string): RenderedPage {
+  const root = rootFor(path);
+  const name = visaName(passport);
+  const groups = visaSummary(passport);
+  const n = (g: VisaGroup) => groups.get(g)?.length ?? 0;
+  const lede = `${name} passport holders can visit ${n('free')} destinations visa-free${n('eta') ? `, ${n('eta')} more with an online travel authorisation` : ''} and ${n('easy')} with an e-visa or visa on arrival. A visa is needed in advance for ${n('required')}.`;
+  const sections = (Object.keys(GROUP_HEADINGS) as (keyof typeof GROUP_HEADINGS)[])
+    .filter((g) => n(g))
+    .map(
+      (g) => `<section class="block" id="${g}">
+<h2><i class="vdot g-${g}" aria-hidden="true"></i>${GROUP_HEADINGS[g]} (${n(g)})</h2>
+<ul class="visa-list">${groups
+        .get(g)!
+        .map(({ iso2, entry }) => `<li>${destLabel(iso2, root)}${entry.days && g !== 'required' && g !== 'blocked' ? `<span class="days">${entry.days} days</span>` : g === 'easy' || g === 'blocked' ? `<span class="days">${esc(entry.label)}</span>` : ''}</li>`)
+        .join('')}</ul>
+</section>`,
+    )
+    .join('');
+  const others = COMMON_PASSPORTS.filter((p) => p !== passport)
+    .slice(0, 12)
+    .map((p) => ({ label: `${visaName(p)} passport`, href: root + visaPagePath(visaName(p)), iso2: p }));
+  const crumbs: Crumb[] = [['Home', root], ['Visa requirements', root + VISA_DIR], [`${name} passport`]];
+  const title = `${name} passport: where can you travel visa-free?`;
+
+  const body = `<div id="page" data-root="${root}">
+${header(root, `#/visa/${passport}`)}
+<main>
+<section class="dest-hero" style="--tint:#3ecf8e"><div class="wrap">
+${breadcrumbs(crumbs)}
+<div class="hero-title">${flagImg(passport, 44, 32)}<h1>${esc(title)}</h1></div>
+<p class="lede">${esc(lede)}</p>
+<div class="dest-actions"><a class="btn btn-primary" href="${root}#/visa/${passport}">See it on the visa map</a><a class="btn btn-glass" href="${root}${VISA_DIR}">All passports</a></div>
+</div></section>
+<div class="wrap page-grid no-aside"><div class="dest-main">
+<section class="block"><ul class="visa-stats">${VISA_GROUPS.map(
+    (g) => `<li><b style="color:${g.color}">${n(g.id)}</b><span>${esc(g.label)}</span></li>`,
+  ).join('')}</ul></section>
+${sections}
+<section class="block" id="more"><h2>Other passports</h2>${linkList(others)}</section>
+${attribution(visaSource(passport))}
+</div></div>
+</main>
+${footer(root)}
+</div>`;
+
+  return {
+    path,
+    head: head({
+      path,
+      title: `${name} Passport Visa-Free Countries & Visa Requirements (${monthYear(visaUpdated.slice(0, 7))}) | ${config.siteName}`,
+      description: clip(lede, 160),
+      imageAlt: `World map of where a ${name} passport can travel visa-free`,
+      crumbs: [
+        { label: 'Home', path: '' },
+        { label: 'Visa requirements', path: VISA_DIR },
+        { label: `${name} passport`, path },
+      ],
+    }),
+    body,
+  };
+}
+
+function visaIndexPage(): RenderedPage {
+  const path = VISA_DIR;
+  const root = rootFor(path);
+  const ranked = [...visaPassports].map((p) => ({ p, n: freeCount(p) })).sort((a, b) => b.n - a.n);
+  const byName = [...visaPassports].sort((a, b) => visaName(a).localeCompare(visaName(b)));
+  const top = ranked.slice(0, 10);
+  const body = `<div id="page" data-root="${root}">
+${header(root, '#/visa')}
+<main>
+<section class="dest-hero" style="--tint:#3ecf8e"><div class="wrap">
+${breadcrumbs([['Home', root], ['Visa requirements']])}
+<div class="hero-title"><h1>Visa requirements by passport</h1></div>
+<p class="lede">Where can you go without a visa? Pick your passport to see every destination that is visa-free, needs an online authorisation, an e-visa or a visa in advance, for ${visaPassports.length} passports.</p>
+<div class="dest-actions"><a class="btn btn-primary" href="${root}#/visa">Open the visa map</a></div>
+</div></section>
+<div class="wrap page-grid no-aside"><div class="dest-main">
+<section class="block" id="ranking"><h2>Most travel-friendly passports</h2>
+<ol class="rank-list">${top
+    .map(({ p, n }) => `<li><a href="${root}${visaPagePath(visaName(p))}">${flagImg(p, 20, 14)}<span>${esc(visaName(p))}</span></a><b>${n}</b></li>`)
+    .join('')}</ol>
+<p class="fine">Destinations reachable without applying for a visa in advance (visa-free or with an online travel authorisation).</p></section>
+<section class="block" id="all"><h2>All passports</h2>${linkList(
+    byName.map((p) => ({ label: visaName(p), href: root + visaPagePath(visaName(p)), iso2: p })),
+  )}</section>
+${attribution(undefined)}
+</div></div>
+</main>
+${footer(root)}
+</div>`;
+  return {
+    path,
+    head: head({
+      path,
+      title: `Visa Requirements by Passport: Visa-Free Countries for Every Passport | ${config.siteName}`,
+      description: `Where can you travel without a visa? Visa-free, eTA, e-visa and visa-required destinations for ${visaPassports.length} passports, on an interactive map.`,
+      imageAlt: 'A world map coloured by visa requirements',
+      crumbs: [
+        { label: 'Home', path: '' },
+        { label: 'Visa requirements', path },
+      ],
+    }),
+    body,
+  };
+}
+
+/* ── Travel map landing page (the map itself lives on the globe) ──────────── */
+
+function travelMapPage(): RenderedPage {
+  const path = MY_MAP_PATH;
+  const root = rootFor(path);
+  const body = `<div id="page" data-root="${root}">
+${header(root, '#/my-map')}
+<main>
+<section class="dest-hero" style="--tint:#ff8a5c"><div class="wrap">
+${breadcrumbs([['Home', root], ['Travel map']])}
+<div class="hero-title"><h1>Your travel map: every country you've visited</h1></div>
+<p class="lede">Tap the countries you've been to and the ones you're dreaming of on a 3D globe. See how much of the world you've seen, continent by continent, and share your map as a link or an image.</p>
+<div class="dest-actions"><a class="btn btn-primary" href="${root}#/my-map">Make my travel map</a><a class="btn btn-glass" href="${root}${VISA_DIR}">Where can my passport go?</a></div>
+</div></section>
+<div class="wrap page-grid no-aside"><div class="dest-main">
+<section class="block"><h2>How it works</h2>
+<ul class="guide-list">
+<li>Open the map and tap any country to mark it as visited. Switch to "Want to go" to build a wishlist.</li>
+<li>Your count, the share of the world you've seen and a bar for every continent update as you tap.</li>
+<li>Share a link that shows your map to friends, or download a square image for Instagram or TikTok.</li>
+<li>No account needed: your map is saved in this browser only.</li>
+</ul></section>
+</div></div>
+</main>
+${footer(root)}
+</div>`;
+  return {
+    path,
+    head: head({
+      path,
+      title: `Travel Map: Mark the Countries You've Visited | ${config.siteName}`,
+      description: 'Mark every country you have visited on a 3D globe, see your stats by continent and share your travel map as a link or an image. Free, no account.',
+      imageAlt: 'A world map with visited countries highlighted',
+      crumbs: [
+        { label: 'Home', path: '' },
+        { label: 'Travel map', path },
+      ],
+    }),
+    body,
+  };
+}
+
 /* ── Public API ───────────────────────────────────────────────────────────── */
 
 export function renderPath(path: string): RenderedPage | undefined {
   if (path === DIRECTORY_PATH) return directoryPage();
+  if (path === VISA_DIR) return visaIndexPage();
+  if (path === MY_MAP_PATH) return travelMapPage();
+  const passport = visaPaths().get(path);
+  if (passport) return passportPage(path, passport);
   const def = pageByPath(path);
   if (!def) return undefined;
   const [kind, id] = def.route.split('/');
@@ -575,7 +846,7 @@ export function renderPath(path: string): RenderedPage | undefined {
 }
 
 export function allPaths(): string[] {
-  return [DIRECTORY_PATH, ...allPages().map((p) => p.path)];
+  return [DIRECTORY_PATH, ...allPages().map((p) => p.path), VISA_DIR, ...visaPaths().keys(), MY_MAP_PATH];
 }
 
 export function fillTemplate(template: string, page: RenderedPage): string {
@@ -607,6 +878,42 @@ export function ogCards(): OgCard[] {
       brand,
     },
   ];
+  cards.push(
+    {
+      file: ogFileFor(VISA_DIR),
+      kicker: 'Visa map',
+      title: 'Where can your passport go?',
+      subtitle: `Visa requirements for ${visaPassports.length} passports`,
+      lat: 25,
+      lng: 15,
+      highlight: [],
+      brand,
+    },
+    {
+      file: ogFileFor(MY_MAP_PATH),
+      kicker: 'Travel map',
+      title: "Map every country you've visited",
+      subtitle: 'Free, shareable, no account',
+      lat: 30,
+      lng: 0,
+      highlight: ['PT', 'ES', 'FR', 'IT', 'GB', 'US', 'BR', 'JP', 'TH', 'MA'],
+      brand,
+    },
+  );
+  for (const [path, p] of visaPaths()) {
+    const c = getCountry(p);
+    const g = visaSummary(p);
+    cards.push({
+      file: ogFileFor(path),
+      kicker: 'Visa-free with a',
+      title: `${visaName(p)} passport`,
+      subtitle: `${freeCount(p)} destinations without a visa in advance`,
+      lat: c?.lat ?? 20,
+      lng: c?.lng ?? 0,
+      highlight: [...(g.get('free') ?? []), ...(g.get('eta') ?? [])].map((x) => x.iso2),
+      brand,
+    });
+  }
   for (const def of allPages()) {
     const place = def.place();
     const [kind, id] = def.route.split('/');

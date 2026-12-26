@@ -1677,3 +1677,384 @@ body.is-clean .reveal {
     animation: none;
   }
 }
+
+/* ── Lenses: visa map and travel map ────────────────────────────────────────── */
+
+.lens-btns {
+  display: flex;
+  gap: 6px;
+}
+.lens-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--glass-text);
+  font: 600 13px var(--font);
+  cursor: pointer;
+}
+.lens-btn:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.lens-btn[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+  border-color: #fff;
+}
+
+.lens {
+  position: fixed;
+  z-index: 12;
+  left: 16px;
+  top: 132px;
+  width: 300px;
+  max-height: calc(100dvh - 300px);
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-line);
+  color: var(--glass-text);
+  font-size: 13.5px;
+}
+.lens[hidden] {
+  display: none;
+}
+.lens-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.lens-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+}
+.lens .icon-btn {
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--glass-text);
+}
+.lens .fine,
+.lens .muted,
+.lens-hint {
+  color: var(--glass-dim);
+  text-align: left;
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+.lens .text-link {
+  color: #ffb08a;
+}
+.lens-big {
+  margin: 12px 0 10px;
+  color: var(--glass-dim);
+}
+.lens-big strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1.1;
+  color: #fff;
+}
+.visa-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.visa-select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: 600 13.5px var(--font);
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend i,
+.seg-btn .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex: none;
+}
+.seg-btn .dot {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.legend span {
+  flex: 1;
+}
+.legend b {
+  font-variant-numeric: tabular-nums;
+}
+.lens .segmented {
+  background: rgba(255, 255, 255, 0.08);
+  margin-top: 10px;
+}
+.lens .seg-btn {
+  color: var(--glass-dim);
+}
+.lens .seg-btn[aria-checked='true'] {
+  color: var(--ink);
+}
+.cont-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.cont-bars li {
+  display: grid;
+  grid-template-columns: 96px 1fr 46px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.cont-bars .bar {
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.cont-bars .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.cont-bars b {
+  text-align: right;
+  color: var(--glass-dim);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lens-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.lens-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lens .btn-block {
+  margin-top: 12px;
+}
+
+/* ── Info tab ───────────────────────────────────────────────────────────────── */
+
+.info-tab .muted {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  margin: 0 0 12px;
+}
+.info-tab .fine {
+  text-align: left;
+}
+.info-tab .text-link {
+  font-size: 12px;
+}
+.visa-status {
+  margin-top: 12px;
+}
+.visa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 18%, white);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+.visa-badge::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.best-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.best-time svg {
+  color: var(--accent);
+  flex: none;
+}
+.climate-chart {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  align-items: end;
+}
+.cc-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.cc-hi {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.cc-bar {
+  width: 100%;
+  max-width: 22px;
+  border-radius: 6px 6px 3px 3px;
+  /* Cool blue when cold, warm orange when hot. */
+  background: hsl(calc(215 - clamp(0, (var(--t) - 5) * 8, 195)) 85% 62%);
+}
+.cc-rain {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+.cc-m {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.facts dt {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.facts dd {
+  margin: 0;
+  color: var(--ink);
+}
+.esim-box .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 899px) {
+  .lens {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 40dvh;
+    padding: 10px 12px 12px;
+    font-size: 12.5px;
+  }
+  .lens-head {
+    margin-bottom: 6px;
+  }
+  .lens-big {
+    margin: 8px 0 6px;
+  }
+  .lens-big strong {
+    display: inline;
+    font-size: 22px;
+    margin-right: 4px;
+  }
+  .legend,
+  .cont-bars {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+  }
+  .cont-bars li {
+    grid-template-columns: 1fr 34px;
+  }
+  .cont-bars .bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .lens-hint {
+    display: none;
+  }
+  .lens .segmented {
+    margin-top: 4px;
+  }
+  .lens-actions {
+    margin-top: 10px;
+  }
+  body.panel-open .lens {
+    display: none;
+  }
+  body[data-lens='mymap'] .popular,
+  body[data-lens='visa'] .popular {
+    display: none;
+  }
+  body[data-lens='mymap'] .globe-tools,
+  body[data-lens='visa'] .globe-tools {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  body[data-lens='mymap'] .globe-tools .segmented,
+  body[data-lens='visa'] .globe-tools .segmented,
+  body[data-lens='mymap'] .tool-group,
+  body[data-lens='visa'] .tool-group {
+    display: none;
+  }
+  .lens-btn {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+}
+
+/* ── Phones and tablets: no background blur over the moving globe ──────────
+   A blurred panel has to re-blur the canvas behind it on every frame, which is
+   one of the most expensive things a phone GPU can do. Slightly more opaque
+   backgrounds keep the same look without it. */
+@media (pointer: coarse), (max-width: 899px) {
+  :root {
+    --glass: rgba(12, 19, 46, 0.88);
+  }
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .marker-label {
+    background: rgba(6, 11, 32, 0.85);
+  }
+  .marker-dot {
+    box-shadow: 0 0 0 2.5px rgba(255, 122, 77, 0.5);
+  }
+}

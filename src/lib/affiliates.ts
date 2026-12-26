@@ -140,6 +140,67 @@ export function aviasalesHomeUrl(): string {
   return tp.marker ? viaTravelpayouts(url, tp.aviasalesProgramId) : url;
 }
 
+/* ── eSIMs: Yesim (main) and Airalo, through Travelpayouts ────────────────── */
+
+/** Yesim's page names that differ from the country name (checked against yesim.tech, December 2026). */
+const YESIM_SLUGS: Record<string, string> = {
+  CZ: 'czech-republic',
+  MK: 'macedonia',
+  MO: 'macao',
+  TC: 'turks-and-caicos-islands',
+  VI: 'us-virgin-islands',
+  // No Yesim page of their own: link the home page.
+  CK: '',
+  NA: '',
+  NC: '',
+  SX: '',
+};
+
+/** The Yesim eSIM page for a country (its home page when there is none). */
+export function yesimUrl(country?: { iso2: string; name: string }): string {
+  const slug = country ? (YESIM_SLUGS[country.iso2] ?? slugify(country.name)) : '';
+  const url = slug ? `https://yesim.tech/country/${slug}/` : 'https://yesim.tech/';
+  return tp.marker ? viaTravelpayouts(url, tp.yesimProgramId) : url;
+}
+
+/** Airalo's page names that differ from the plain country name. */
+const AIRALO_SLUGS: Record<string, string> = {
+  US: 'united-states',
+  GB: 'united-kingdom',
+  AE: 'united-arab-emirates',
+  KR: 'south-korea',
+  CZ: 'czech-republic',
+  HK: 'hong-kong',
+  MO: 'macao',
+  MK: 'macedonia',
+  TR: 'turkey',
+  CI: 'cote-divoire',
+  BA: 'bosnia-and-herzegovina',
+  DO: 'dominican-republic',
+  VI: 'virgin-islands',
+  PR: 'puerto-rico-us',
+  SX: 'sint-maartendutch-part',
+  KY: 'cayman-islands',
+  TC: 'turks-and-caicos-islands',
+  CW: 'curacao',
+  FO: 'faroe-islands',
+  AG: 'antigua-and-barbuda',
+  LC: 'saint-lucia',
+  // No Airalo page of their own (checked against airalo.com's sitemap, December 2026): link the home page.
+  CU: '',
+  CK: '',
+  NC: '',
+  PF: '',
+};
+
+/** The Airalo eSIM page for a country (its home page when no country is given). */
+export function airaloUrl(country?: { iso2: string; name: string }): string {
+  const slug = country ? (AIRALO_SLUGS[country.iso2] ?? slugify(country.name)) : '';
+  // (an empty slug means Airalo has no page for that country)
+  const url = slug ? `https://www.airalo.com/${slug}-esim` : 'https://www.airalo.com/';
+  return tp.marker ? viaTravelpayouts(url, tp.airaloProgramId) : url;
+}
+
 /* ── Helpers ──────────────────────────────────────────────────────────────── */
 
 export function slugify(s: string): string {

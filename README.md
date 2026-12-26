@@ -5,6 +5,12 @@ A travel site built around a 3D globe. Visitors spin it, click a city, country o
 - **Things to do**: live, bookable activities from GetYourGuide's official widget, plus a link to the full GetYourGuide search.
 - **Stays**: a Booking.com hotel search with dates, guests and rooms filled in.
 - **Flights**: an Aviasales flight search (through Travelpayouts), with the route drawn on the globe.
+- **Info**: entry rules for the visitor's passport, the weather month by month and the best time to visit, practical facts (plugs, money, emergency numbers, tipping) and an eSIM link (Yesim, with Airalo to compare).
+
+Two buttons above the globe controls recolour the whole globe:
+
+- **Visa map** (`/#/visa/PT`): pick a passport and every country turns green (visa-free), teal (online travel authorisation), amber (e-visa or on arrival) or red (visa required). Each passport also has a static page, e.g. `/visa/portugal-passport/`, listed at `/visa/`.
+- **My travel map** (`/#/my-map`): tap the countries you've been to or want to visit; the card shows your count, the share of the world and a bar per continent. It is saved in the visitor's browser (no account) and can be shared as a link (`/#/my-map?v=PT,ES&w=JP`) or a square image. `/travel-map/` is its landing page for search engines.
 
 Every outbound link and widget carries your affiliate ID, so bookings are credited to you.
 
@@ -29,6 +35,8 @@ Open [`src/config.ts`](src/config.ts) and fill in:
 | `booking.aid` | Booking.com Affiliate Partner Centre (your `aid` number) |
 | `travelpayouts.marker` | Travelpayouts → profile → Partner ID |
 | `travelpayouts.trs` *(optional)* | The project ID of this site in Travelpayouts |
+| `travelpayouts.yesimProgramId` | Yesim's program ID in Travelpayouts (5998): the main eSIM button |
+| `travelpayouts.airaloProgramId` | Airalo's program ID in Travelpayouts (8310): the "compare on Airalo" link |
 | `siteUrl` | Your live address, e.g. `https://worldrouter.com`. Adds the sitemap, `robots.txt` sitemap line, canonical links and breadcrumb data that search engines use. |
 
 While any ID is empty, `npm run dev` shows a yellow reminder. The links still work, but they earn nothing.
@@ -45,6 +53,10 @@ After you deploy, click one link per partner and check that the click shows up i
 - **Widget language and size:** `getYourGuide.locale`, `getYourGuide.widgetItems` (globe panel) and `getYourGuide.pageWidgetItems` (destination pages) in `config.ts`.
 - **Interest shortcuts and page filters** ("Food & drink", "Day trips"…): `INTERESTS` in [`src/ui/tabs/activities.ts`](src/ui/tabs/activities.ts).
 - **Destination page layout and text:** [`src/pages/render.ts`](src/pages/render.ts) (HTML) and [`src/destination.css`](src/destination.css) (styles). Continent descriptions are in `guides.ts`.
+- **Visa data:** run `node scripts/update-visa.mjs` every month or so, then rebuild. It downloads the latest weekly release of the open [Visa-requirements](https://github.com/Riedel-David/Visa-requirements) dataset (built from Wikipedia, CC BY-SA 4.0) into [`src/data/visa.ts`](src/data/visa.ts). The attribution and "confirm with the embassy" notes on the visa pages are required by that licence: keep them.
+- **Practical facts per country:** [`src/data/essentials.ts`](src/data/essentials.ts) (plugs, voltage, driving side, emergency numbers, tipping researched in December 2026; currency, languages and calling codes from mledoze/countries). Edit by hand when something changes.
+- **Weather:** [`src/data/climate.ts`](src/data/climate.ts) has monthly averages per city from NASA POWER. New cities need a row there for their weather chart. The "best time to visit" rule is `bestMonths()` in [`src/lib/climate.ts`](src/lib/climate.ts).
+- **eSIM country pages:** Yesim and Airalo page names that don't match the country name are in `YESIM_SLUGS` and `AIRALO_SLUGS` in [`src/lib/affiliates.ts`](src/lib/affiliates.ts).
 - **Colours:** the CSS variables at the top of [`src/styles.css`](src/styles.css), and the continent tints in [`src/data/continents.ts`](src/data/continents.ts).
 - **Site name and texts:** `siteName` in `config.ts`, and the title and description in [`index.html`](index.html).
 
@@ -94,6 +106,8 @@ The 3D engine ([globe.gl](https://globe.gl) / three.js) loads in its own chunk, 
 
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com/) 1:110m (public domain), slimmed by `npm run data:countries`.
 - Satellite texture: NASA Blue Marble (public domain), loaded only when a visitor turns on satellite view.
+- Visa requirements: Wikipedia contributors via [Riedel-David/Visa-requirements](https://github.com/Riedel-David/Visa-requirements) (CC BY-SA 4.0). Loaded only when someone opens the visa map or Info tab.
+- Climate: [NASA POWER](https://power.larc.nasa.gov/) climatology. Country facts: web research plus [mledoze/countries](https://github.com/mledoze/countries) (ODbL).
 
 ## Disclosure
 

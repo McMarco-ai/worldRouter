@@ -4,20 +4,24 @@ import { pageForRoute } from '../lib/pages';
 import { continentPlace, countryPlace, flagUrl, type Place } from '../lib/places';
 import { activitiesTab } from './tabs/activities';
 import { flightsTab } from './tabs/flights';
+import { infoTab } from './tabs/info';
 import { staysTab } from './tabs/stays';
 import type { TabContext, TabView } from './tabs/types';
 
-export type TabId = 'activities' | 'stays' | 'flights';
+export type TabId = 'activities' | 'stays' | 'flights' | 'info';
 
-const TABS: { id: TabId; label: string; icon: 'ticket' | 'bed' | 'plane' }[] = [
+const TABS: { id: TabId; label: string; icon: 'ticket' | 'bed' | 'plane' | 'info' }[] = [
   { id: 'activities', label: 'Things to do', icon: 'ticket' },
   { id: 'stays', label: 'Stays', icon: 'bed' },
   { id: 'flights', label: 'Flights', icon: 'plane' },
+  { id: 'info', label: 'Info', icon: 'info' },
 ];
 
 export interface PanelContext extends TabContext {
   onClose(): void;
   onShare(place: Place): void;
+  /** Show the visa map for a passport. */
+  onVisaMap(passport: string): void;
 }
 
 export function createPanel(root: HTMLElement, ctx: PanelContext) {
@@ -36,7 +40,7 @@ export function createPanel(root: HTMLElement, ctx: PanelContext) {
   root.append(h('div', { class: 'panel-grip', 'aria-hidden': 'true' }), h('header', { class: 'panel-head' }, hero, tablist), body, foot);
 
   function tabsFor(p: Place): TabId[] {
-    return p.kind === 'continent' ? ['activities'] : ['activities', 'stays', 'flights'];
+    return p.kind === 'continent' ? ['activities'] : ['activities', 'stays', 'flights', 'info'];
   }
 
   function renderHero(p: Place) {
@@ -119,7 +123,13 @@ export function createPanel(root: HTMLElement, ctx: PanelContext) {
     clear(body);
     body.setAttribute('aria-labelledby', `tab-${tab}`);
     view =
-      tab === 'stays' ? staysTab(place) : tab === 'flights' ? flightsTab(place, ctx) : activitiesTab(place, ctx);
+      tab === 'stays'
+        ? staysTab(place)
+        : tab === 'flights'
+          ? flightsTab(place, ctx)
+          : tab === 'info'
+            ? infoTab(place, ctx)
+            : activitiesTab(place, ctx);
     body.append(view.el);
     body.scrollTop = 0;
   }
