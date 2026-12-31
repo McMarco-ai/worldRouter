@@ -3,6 +3,8 @@ import { CONTINENTS } from '../data/continents';
 import { h, svgIcon } from '../lib/dom';
 import { visaPagePath } from '../lib/pages';
 import { COUNTRY_FEATURES, allCountries, type CountryInfo } from '../lib/places';
+import type { City } from '../data/cities';
+import { createFinder, type FinderController } from './finder';
 import type { GlobeController } from './globe';
 
 /**
@@ -10,15 +12,19 @@ import type { GlobeController } from './globe';
  *  - Visa map (#/visa/PT): every country by what your passport needs to enter it.
  *  - My travel map (#/my-map): tap the countries you've been to, or want to visit;
  *    kept in this browser, shareable as a link and as an image.
+ *  - Trip finder (#/finder?b=1500&d=7…): destinations that fit a budget and
+ *    preferences, highlighted on the globe (see finder.ts).
  */
 
-export type LensId = 'visa' | 'mymap';
+export type LensId = 'visa' | 'mymap' | 'finder';
 
 interface Deps {
   withGlobe(fn: (g: GlobeController) => void): void;
   toast(msg: string): void;
   /** Lens opened or closed, so the page can adjust (e.g. back to country picking). */
   onChange(lens: LensId | null): void;
+  /** A destination was picked from the trip finder. */
+  onCity(city: City): void;
 }
 
 interface TravelMap {
@@ -43,6 +49,7 @@ export function createLenses(deps: Deps) {
   let mine: TravelMap = load();
   let shared: TravelMap | null = null;
   let markAs: 'visited' | 'wish' = 'visited';
+  let finder: FinderController | null = null;
 
   function load(): TravelMap {
     try {
@@ -87,6 +94,16 @@ export function createLenses(deps: Deps) {
     render();
   }
 
+  async function openFinder(query = '') {
+    finder ??= createFinder({ withGlobe: deps.withGlobe, onCity: deps.onCity });
+    const wasOpen = lens === 'finder';
+    lens = 'finder';
+    deps.onChange(lens);
+    render();
+    if (!wasOpen || query) await finder.open(query);
+    else finder.paint();
+  }
+
   function close() {
     lens = null;
     shared = null;
@@ -113,6 +130,8 @@ export function createLenses(deps: Deps) {
           },
         ),
       );
+    } else if (lens === 'finder') {
+      finder?.paint();
     } else if (lens === 'mymap') {
       const m = shown();
       const visited = new Set(m.visited);
@@ -152,6 +171,7 @@ export function createLenses(deps: Deps) {
     root.dataset.lens = lens ?? '';
     if (lens === 'visa') renderVisa();
     else if (lens === 'mymap') renderMyMap();
+    else if (lens === 'finder' && finder) fill(head('Trip finder', shareBtn(() => `#/finder?${finder!.query()}`, 'Where should I go?')), finder.el);
   }
 
   function renderVisa() {
@@ -390,11 +410,13 @@ export function createLenses(deps: Deps) {
   return {
     openVisa,
     openMyMap,
+    openFinder,
     close,
     handleCountry,
     current: () => lens,
     /** The route that reopens this lens, e.g. "visa/PT". */
-    route: () => (lens === 'visa' ? `visa/${passport}` : lens === 'mymap' ? 'my-map' : null),
+    route: () =>
+      lens === 'visa' ? `visa/${passport}` : lens === 'mymap' ? 'my-map' : lens === 'finder' ? `finder?${finder?.query() ?? ''}` : null,
   };
 }
 

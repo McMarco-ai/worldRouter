@@ -3,6 +3,7 @@ import { config } from './config';
 import { cityById, CITIES } from './data/cities';
 import { CONTINENTS } from './data/continents';
 import { h, svgIcon } from './lib/dom';
+import { DIRECTORY_PATH } from './lib/pages';
 import { cityPlace, continentPlace, countryOfCity, countryPlace, flagUrl, placeFromRoute, type Place } from './lib/places';
 import type { City } from './data/cities';
 import type { GlobeController, GlobeStyle, Highlight, PickMode } from './ui/globe';
@@ -75,6 +76,7 @@ const lenses = createLenses({
     // Lenses colour countries, so clicks pick countries rather than continents.
     if (lens && mode !== 'country') document.querySelector<HTMLButtonElement>('[data-mode-btn="country"]')?.click();
   },
+  onCity: (city) => go(cityPlace(city)),
 });
 lensBtns.forEach((btn) =>
   btn.addEventListener('click', () => {
@@ -82,7 +84,7 @@ lensBtns.forEach((btn) =>
       lenses.close();
       if (panel.isOpen()) return;
       go(null);
-    } else location.hash = btn.dataset.lensBtn === 'visa' ? '#/visa' : '#/my-map';
+    } else location.hash = { visa: '#/visa', mymap: '#/my-map', finder: '#/finder' }[btn.dataset.lensBtn ?? ''] ?? '#/';
   }),
 );
 
@@ -112,6 +114,11 @@ function applyRoute() {
   if (route === 'my-map' || route.startsWith('my-map?')) {
     hide();
     lenses.openMyMap(parseSharedMap(route.split('?')[1] ?? ''));
+    return;
+  }
+  if (route === 'finder' || route.startsWith('finder?')) {
+    hide();
+    lenses.openFinder(route.split('?')[1] ?? '');
     return;
   }
   const place = route ? placeFromRoute(route) : undefined;
@@ -244,11 +251,22 @@ $('#home-btn').addEventListener('click', () => {
 /* ── Popular destinations strip ───────────────────────────────────────────── */
 
 const popular = $('#popular-list');
-for (const city of CITIES.filter((c) => c.tier === 1)) {
-  popular.append(
-    h('button', { type: 'button', class: 'pop-chip', onclick: () => go(cityPlace(city)) }, city.name),
-  );
+const popChips = CITIES.filter((c) => c.tier === 1).map((city) =>
+  h('button', { type: 'button', class: 'pop-chip', onclick: () => go(cityPlace(city)) }, city.name),
+);
+const moreChip = h('a', { class: 'pop-chip pop-more', href: DIRECTORY_PATH }, 'More', svgIcon('chevron', 14));
+popular.append(...popChips, moreChip);
+
+/** Shows only the chips that fit whole, then "More": a half-hidden name looked like a bug. */
+function fitPopular() {
+  popChips.forEach((c) => (c.hidden = false));
+  const limit = popular.clientWidth;
+  for (let i = popChips.length - 1; i >= 0 && popular.scrollWidth > limit + 1; i--) popChips[i].hidden = true;
 }
+new ResizeObserver(fitPopular).observe(popular);
+// The list shrinks to its chips, so a wider window must be checked from outside too.
+window.addEventListener('resize', fitPopular);
+document.fonts?.ready.then(fitPopular);
 
 /* ── Hint, toast, share ───────────────────────────────────────────────────── */
 
